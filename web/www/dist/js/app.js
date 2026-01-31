@@ -9,18 +9,21 @@
 
 let typingTimeout;
 let typing = false;
-let admin = false;
+let runlevel;
 let autosave = true;
 var useSapi5 = false;
 window.gain = 1;
 var usersAmt = 0;
-var enable_skid_protect = true;
+var enable_skid_protect = false;
 var LoggedIn = false;
 var Room_ID = "";
 var Bonzi_Name = "";
 var Bonzi_Status = "";
+let lastUser = "";
 
-
+const { entries, values, keys } = Object;
+const { isArray } = Array;
+const { seedrandom, random, floor } = Math;
 
 // http://gskinner.com/labs/Orcastra/js/Main.js
 function max (array) {
@@ -166,6 +169,195 @@ var _createClass = (function () {
 function _classCallCheck(instance, Constructor) {
     if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
 }
+
+function time() {
+    let date = new Date();
+    let hours = date.getHours();
+    let minutes = date.getMinutes();
+    let hourString = String(hours % 12).padStart(2, "0");
+    let minuteString = String(minutes).padStart(2, "0");
+    let ampm = hours >= 12 ? "PM" : "AM";
+    return `${hourString}:${minuteString} ${ampm}`;
+}
+let rules = {
+    "**": "b",
+    "~~": "i",
+    "--": "s",
+    "__": "u",
+    "``": "code",
+    "^^": "gay-big", // these are fine
+    "$r$": "gay-rainbow",
+    "||": "gay-spoiler",
+    "%%": "marquee",
+}
+function sanitize(text) {
+    return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&apos;");
+}
+function markdownToSpeech(say, french) {
+    return say
+        .replace(/\|\|.+?(\|\||$)/g, french ? "divulgacher" : "spoiler")
+        .replace(/\^\^|\$r\$|\*\*|--|~~|__|\\n|%%/g, "");
+}
+function markup(text) {
+    text = sanitize(text);
+    text = text
+        .replace(/(^|\\n)(&gt;.*?)($|\\n)/g, "$1<span class=\"greentext\">$2</span>$3")
+        .replaceAll("\\n", "<br>");
+    for (let [token, tag] of entries(rules)) {
+        let closing = false;
+        while (text.includes(token)) {
+            text = text.replace(token, closing ? `</${tag}>` : `<${tag}>`);
+            closing = !closing;
+        }
+        if (closing) {
+            text += `</${tag}>`;
+        }
+    }
+    text = text
+        .replaceAll("{FRANCE}", "<img src=\"./img/france.svg\" class=\"flag\" alt=\"\u{1F1EB}\u{1F1F7}\">")
+        .replace(/(https?:\/\/[^\s<>"']+)/g, "<a target=\"_blank\" href=\"$1\">$1</a>");
+    return text;
+}
+
+function nmarkup(text) {
+    while (text.includes("^^") || text.includes("||") || text.includes("\\n") || text.includes("%%")) {
+        text = text.replaceAll("^^", "").replaceAll("||", "").replaceAll("\\n", "").replaceAll("%%", "");
+    }
+    return markup(text);
+}
+
+function bonzilog(id, name, html, color, text, single, msgid) {
+    // hacky
+    // remind me to rewrite this as this is the biggest peice of dogshit
+    let icon = "";
+    let scrolled = chat_log_content.scrollHeight - chat_log_content.clientHeight - chat_log_content.scrollTop <= 20;
+    if (color) {
+        let [baseColor, ...hats] = color.split(" ");
+        icon = `<div class="log_icon">
+            <img class="color" src="img/pfp/${baseColor}.png">
+            ${hats.map(hat => `<img class="hat" src="img/pfp/${hat}.webp">`).join(" ")
+            }
+        </div>`;
+    } else {
+        icon = `<div class="log_left_spacing"></div>`;
+    }
+    let thisUser = `${id};${name};${color}`;
+    if (thisUser !== lastUser || single) {
+        let timeString = `<span class="log_time">${time()}</span>`;
+        chat_log_content.insertAdjacentHTML("beforeend", `
+            <hr>
+            <div class="log_message" ${msgid ? `id="msg_${msgid}"` : ""}>
+                ${icon}
+                <div class="log_message_cont">
+                    <div class="reply"></div>
+                    <span><b>${nmarkup(name)}</b> ${name ? timeString : ""}</span>
+                    <div class="log_message_content">${html} ${name ? "" : timeString}</div> 
+                </div>
+            </div>`);
+        lastUser = single ? "" : thisUser;
+    } else {
+        chat_log_content.insertAdjacentHTML("beforeend", `
+            <div class="log_message log_continue" ${msgid ? `id="msg_${msgid}"` : ""}>
+                <div class="reply"></div>
+                <div class="log_left_spacing"></div>
+                <div class="log_message_cont">
+                    <div class="log_message_content">${html}</div>
+                </div>
+            </div>`);
+    }
+    if (scrolled) {
+        chat_log_content.scrollTop = chat_log_content.scrollHeight;
+    }
+}
+
+let lastZ = 1;
+let dragged = null;
+let dragX = 0;
+let dragY = 0;
+let chatLogDragged = false;
+class Dialog {
+    constructor(opt = {}) {
+        if (opt.title == null) opt.title = "Window";
+        opt.width = opt.width || 400;
+        opt.height = opt.height || 300;
+        this.x = opt.x || 0;
+        this.y = opt.y || 0;
+        this.onclose = opt.onclose || (() => {});
+        this.element = document.createElement("div");
+        if (opt.class) this.element.className = opt.class;
+        this.element.classList.add("window");
+        this.element.innerHTML = `
+        <div class="window_header">
+        ${sanitize(opt.title)}
+        <div class="window_close"></div>
+        </div>
+        <div class="window_body">
+        <div class="window_content">
+        </div>
+        </div>
+        `;
+        this.move(this.x, this.y);
+        this.element.style.position = "absolute";
+        this.element.style.zIndex = lastZ++ + 9999;
+        this.element.querySelector(".window_header").onpointerdown = (e) => {
+            dragged = this;
+            dragX = e.pageX - this.x;
+            dragY = e.pageY - this.y;
+        };
+        this.element.querySelector(".window_close").onclick = () => {
+            this.element.remove();
+            this.onclose();
+        };
+        this.element.style.width = `${opt.width}px`;
+        this.element.style.height = `${opt.height}px`;
+        this.element.querySelector(".window_content").innerHTML = opt.html;
+        content.appendChild(this.element);
+    }
+
+    move(x, y) {
+        this.x = x;
+        this.y = y;
+        this.element.style.left = `${x}px`;
+        this.element.style.top = `${y}px`;
+    }
+}
+chat_log_button.onclick = () => {
+    chat_log_button.hidden = true;
+    chat_log.hidden = false;
+    window.onresize();
+};
+
+chat_log_close.onclick = () => {
+    chat_log_button.hidden = false;
+    chat_log.hidden = true;
+};
+chat_log_resize.onpointerdown = (e) => {
+    chatLogDragged = true;
+    dragX = e.pageX - chat_log_resize.getBoundingClientRect().left;
+};
+window.onresize = () => {
+    for (let bonzi of bonzis.values()) {
+        bonzi.move();
+    }
+};
+window.onpointermove = (e) => {
+    if (dragged) {
+        dragged.move(e.pageX - dragX, e.pageY - dragY);
+    }
+    if (chatLogDragged) {
+        window.onresize();
+        chat_log.style.width = `${e.pageX - dragX}px`;
+    }
+};
+window.onpointerup = () => {
+    dragged = null;
+    chatLogDragged = false;
+};
 var Bonzi = (function () {
         function Bonzi(id, userPublic) {
             var _this2 = this;
@@ -199,7 +391,7 @@ var Bonzi = (function () {
                 this.$container.append(
 					"\n\t\t\t<div id='bonzi_" +
                         this.id +
-						"' class='bonzi'>\n\t\t\t\t<div class='bonzi_status' style='display:none'></div><div class='bonzi_user'></span><span class='bonzi_username'></span> <i class='typing' hidden>(typing)</i></div>\n\t\t\t\t\t<div class='bonzi_placeholder'></div>\n\t\t\t\t<div style='display:none' class='bubble'>\n\t\t\t\t\t<p class='bubble-content'></p>\n\t\t\t\t<div class='close-bubble'><i class='fas fa-times' /></div>\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"
+						"' class='bonzi'>\n\t\t\t\t<div class='bonzi_status' style='display:none'></div><div class='bonzi_user'></span><span class='bonzi_username'></span></div>\n\t\t\t\t\t<div class='bonzi_placeholder'></div>\n\t\t\t\t<div style='display:none' class='bubble'>\n\t\t\t\t\t<p class='bubble-content'></p>\n\t\t\t\t<div class='close-bubble'><i class='fas fa-times' /></div>\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"
                 ),
                 (this.selElement = "#bonzi_" + this.id),
                 (this.selDialog = this.selElement + " > .bubble"),
@@ -316,33 +508,25 @@ var Bonzi = (function () {
 										},
 									},
 									modtools: {
-										name: function() {
-											return admin ? "Moderation Tools" : ""
-										},
+                                        name: "Gamer Mod CMDs",
 										disabled: function() {
-											return !admin
+											return runlevel < 2
 										},
 										items: {
 											kick: {
-												name: function() {
-													return admin ? "🔨 Kick" : ""
-												},
+												name: "Kick",
 												callback: function() {
 													socket.emit("command", { list: ["kick", _this2.id]})
 												}
 											},
 											ban: {
-												name: function() {
-													return admin ? "🔨 Ban" : ""
-												},
+												name: "Ban",
 												callback: function() {
 													socket.emit("command", {list: ["ban", _this2.id]})
 												}
 											},
 											nofuckoff: {
-												name: function() {
-													return admin ? "🔨 No Fuck Off" : ""
-												},
+												name: "No fuck off",
 												callback: function() {
 													socket.emit("command", {list: ["nofuckoff", _this2.id]})
 												}
@@ -440,28 +624,8 @@ var Bonzi = (function () {
                 {
                     key: "clearDialog",
                     value: function (tkm, skipVideo, keepOpen) {
-                        var self = this;
-                        function _clearDialog() {
-                            keepOpen ||
-                                (self.$dialogCont.html(""), self.$dialog.removeClass("video-yt"), self.$dialog.removeClass("video-file"), self.$dialog.removeClass("image"), self.$dialog.removeClass("video"), self.$dialog.removeClass("autosize"), self.$dialog.removeClass("bubble_autowidth"), (self.openDialogId = null));
-                        }
-                        if (((keepOpen = keepOpen || !1), $(self.$dialog).is(":hidden"))) return _clearDialog();
-                        var ckm = String(self.openDialogId);
-                        "boolean" == typeof tkm ? ((skipVideo = tkm), (tkm = null)) : "boolean" != typeof skipVideo && "string" == typeof tkm && (skipVideo = !1), "boolean" != typeof skipVideo && (skipVideo = !1);
-                        self = this;
-                        if ("string" != typeof tkm || "string" != typeof self.openDialogId || self.openDialogId === tkm) {
-                            if (self.player && "function" == typeof self.player.getPlayerState)
-                                if (skipVideo) {
-                                    if (0 !== self.player.getPlayerState()) return;
-                                    self.clearVideo();
-                                } else self.clearVideo();
-                            ckm && self.openDialogId && ckm !== self.openDialogId
-                                ? $(self.$dialog).is(":hidden") && _clearDialog()
-                                : keepOpen ||
-                                  self.$dialog.fadeOut(400, function () {
-                                      _clearDialog();
-                                  });
-                        }
+                        this.$dialogCont.html("");
+                        this.$dialog.hide();
                     },
                 },
                 {
@@ -526,6 +690,13 @@ var Bonzi = (function () {
                 {
                     key: "update",
                     value: function () {
+                        if (this.color.startsWith("http")) {
+                            this.$canvas.css("background-image", `url("${this.color}")`);
+                        } else {
+                            this.$canvas.css("background-image", `url("/img/agents/${this.color}.png")`);
+                        }
+                        this.$canvas.css("background-position-x", `-${Math.floor(this.sprite.currentFrame % 17) * this.data.size.x}px`);
+                        this.$canvas.css("background-position-y", `-${Math.floor(this.sprite.currentFrame / 17) * this.data.size.y}px`);
                         this._updateStatus();
 							var analyser = this.auCtx.createAnalyser();
 							if (this.source && this.analyser) {
@@ -567,31 +738,22 @@ var Bonzi = (function () {
                     value: function (text, say, allowHtml) {
 						var self = this;
                         this._updateStatus();
-						const date = new Date().toLocaleTimeString();
-						function getBonziHEXColor(color) {
-							let hex="#AB47BC";
-							if(color=="purple"){return"#AB47BC"}else if(color=="magenta"){return"#FF00FF"}else if(color=="pink"){return"#F43475"}else if(color=="blue"){return"#3865FF"}else if(color=="cyan"){return"#00ffff"}else if(color=="red"){return"#f44336"}else if(color=="orange"){return"#FF7A05"}else if(color=="green"){return"#4CAF50"}else if(color=="lime"){return"#55FF11"}else if(color=="yellow"){return"#F1E11E"}else if(color=="brown"){return"#CD853F"}else if(color=="black"){return"#424242"}else if(color=="grey"){return"#828282"}else if(color=="white"){return"#EAEAEA"}else if(color=="ghost"){return"#D77BE7"}else{return hex}
-						}
-                        if(settings.notifications.value === true && LoggedIn === true) {try {new Notification("Room ID: " + Room_ID, { body: date + " | " + this.userPublic.name + ": " + text, icon: "./img/agents/__closeup/" + this.userPublic.color + ".png" })} catch {}};
-						var toscroll = document.getElementById("chat_log_list").scrollHeight - document.getElementById("chat_log_list").scrollTop < 605;
-						document.getElementById("chat_log_list").innerHTML += "<ul><li class=\"bonzi-message cl-msg ng-scope bonzi-event\" id=\"cl-msg-"+self.id+"\"><span class=\"timestamp ng-binding\"><small style=\"font-size:11px;font-weight:normal;\">"+date+"</small></span> <span class=\"sep tn-sep\"> | </span><span class=\"bonzi-name ng-isolate-scope\"><span class=\"event-source ng-binding ng-scope\"><font color='"+getBonziHEXColor(this.userPublic.color)+"'>"+this.userPublic.name+"</font></span></span><span class=\"sep bn-sep\">: </span><span class=\"body ng-binding ng-scope\" style=\"color:#dcdcdc;\">"+text+"</span></li></ul>";
-						if(toscroll) document.getElementById("chat_log_list").scrollTop = document.getElementById("chat_log_list").scrollHeight;
 							var _this3 = this;
 							this.usingYTAlready = false;
 							(allowHtml = allowHtml || !1),
                             (text = replaceAll((text = replaceAll(text, "{NAME}", this.userPublic.name)), "{COLOR}", this.color)),
                             (say = void 0 !== say ? replaceAll((say = replaceAll(say, "{NAME}", this.userPublic.name)), "{COLOR}", this.color) : text.replace("&gt;", "").replace(/~/gi,"?"));
 							var greentext = "&gt;" == (text = linkify(text)).substring(0, 4) || ">" == text[0];
-
-							(say=say.replace(/{ROOM}/gi,Room_ID));(text=text.replace(/{ROOM}/gi,Room_ID));(say=say.replace(/~/gi,"?"));(say=say.replace(/bonzi.ga/gi,window.location.host));(say=say.replace(/bonzi.lol/gi,window.location.host));(text=text.replace(/bonzi.ga/gi,window.location.host));(text=text.replace(/bonzi.lol/gi,window.location.host));(text=text.replace(/'/gi,"&apos;"));(text=text.replace(/"/gi,"&quot;"));(text=text.replace(/#/gi,"&num;"));(say=say.replace(/bzw/gi,"bonziworld"));(say=say.replace(/bwe/gi,"bonziworld enhanced"));(say=say.replace(/bwr/gi,"bonziworld revived"));(say=say.replace(/bwce/gi,"bonziworld community edition"));(say=say.replace(/&amp;/gi,"and"));(say=say.replace(/&num;/gi,"hash tag"));(say=say.replace(/&gt;/gi,"greater than"));(say=say.replace(/&lt;/gi,"less than"));(say=say.replace(/&gt/gi,"greater than"));(say=say.replace(/&lt/gi,"less than"));(say=say.replace(/TTS/g,"text to speech"));(say=say.replace(/tts/g,"text to speech"));(say=say.replace(/wdym/gi,"what do you mean"));(say=say.replace(/idc/gi,"i don't care"));(say=say.replace(/idk/gi,"i don't know"));(say=say.replace(/btw/gi,"by the way"));(say=say.replace(/idfc/gi,"i don't fucking care"));(say=say.replace(/idfk/gi,"i don't fucking know"));(say=say.replace(/idgaf/gi,"i don't give a fuck"));(say=say.replace(/wtf/gi,"what the fuck?"));(say=say.replace(/wth/gi,"what the hell?"));(say=say.replace(/lmao/gi,"laughing my ass off"));(say=say.replace(/lmfao/gi,"laughing my fucking ass off"));(say=say.replace(/kys/gi,"kill yourself"));(say=say.replace(/cys/gi,"cum yourself"));(say=say.replace(/fys/gi,"fuck yourself"));(say=say.replace(/afaik/gi,"as far as i know"));(say=say.replace(/iirc/gi,"if i remember correctly"));(say=say.replace(/IT/gi,"it"));(say=say.replace(/PST/g,"pacific standard time"));(say=say.replace(/MST/g,"mountain standard time"));(say=say.replace(/CST/g,"central standard time"));(say=say.replace(/EST/g,"eastern standard time"));(say=say.replace(/AST/g,"alantic standard time"));(say=say.replace(/PDT/g,"pacific daylight time"));(say=say.replace(/MDT/g,"mountain daylight time"));(say=say.replace(/CDT/g,"central daylight time"));(say=say.replace(/EDT/g,"eastern daylight time"));(say=say.replace(/ADT/g,"alantic daylight time"))
-
+                            (text = markup(text)),
+                            (say = markdownToSpeech(say))
                             
 							this.$dialogCont[allowHtml ? "html" : "text"](text)[greentext ? "addClass" : "removeClass"]("bubble_greentext").removeClass("bubble_autowidth").removeClass("bubble_media_player").css("display", "block"),
 							this.$dialog.removeClass('bubble_autowidth');
 							this.$dialog.removeClass('bubble_bubble_media_player');
 							this.stopSpeaking(),
+                            bonzilog(this.id, this.userPublic.name, text, this.userPublic.color, text, false, s4()+s4()),
 							(this.goingToSpeak = !0),
-									speak.playWithBonziObj(
+									speak.play(
 										say,
 										{ pitch: this.userPublic.pitch, speed: this.userPublic.speed },
 										function () {
@@ -632,7 +794,7 @@ var Bonzi = (function () {
                 {
                     key: "updateName",
                     value: function () {
-                        this.$nametag.text(this.userPublic.name);
+                        this.$nametag.html(markup(this.userPublic.name)+this.userPublic.typing);
                     },
                 },
                 {
@@ -896,19 +1058,18 @@ var Bonzi = (function () {
                     value: function (hide) {
                         var stage = BonziHandler.stage;
                             stage.removeChild(this.sprite);
-                            var info = BonziData.sprite,
-                                imgSrc = "./img/agents/" + this.color + ".png";
-                            this.colorPrev != this.color && (delete this.sprite, (this.sprite = new createjs.Sprite(new createjs.SpriteSheet({ images: ["./img/agents/" + this.color + ".png"], frames: info.frames, animations: info.animations }), hide ? "gone" : "idle")), (this.sprite.id = this.id));
+                            var info = BonziData.sprite;
+                            let colorbg;
+                            if (this.color.startsWith("http")) {
+                                colorbg = this.color
+                            } else {
+                               colorbg = "./img/agents/" + this.color + ".png"
+                            }
+                            this.colorPrev != this.color && (delete this.sprite, (this.sprite = new createjs.Sprite(new createjs.SpriteSheet({ images: [colorbg], frames: info.frames, animations: info.animations }), hide ? "gone" : "idle")), (this.sprite.id = this.id));
                             stage.addChild(this.sprite);
                             this.move();
                     },
-                },
-				{
-					key: "typing",
-					value: function (a) {
-						this.$element[0].querySelector(".typing").hidden = !a;
-					}
-				}
+                }
             ]),
             Bonzi
         );
@@ -1308,7 +1469,7 @@ function linkify(text) {
             { type: "anim", anim: "praise_back", ticks: 15 },
 			{ type: "text", text: "I'm not doing the whole fuckin thing." },
 			{ type: "text", text: "..." },
-			{ type: "text", text: "Screw You!" },
+			{ type: "text", text: "Fuck you!" },
 		];
 		try {
 			BonziData && (BonziData.event_list_bees = event_list_bees);
@@ -1321,7 +1482,7 @@ function linkify(text) {
             return (
                 (this.framerate = 1 / 15),
                 (this.spriteSheets = {}),
-				(this.sprites = ["black","grey","white","ghost","blue","cyan","brown","green","lime","purple","red","orange","yellow","pink","pope"]),
+				(this.sprites = ["black","grey","white","ghost","blue","cyan","brown","green","lime","purple","red","orange","yellow","pink","pope","incrediblegassy"]),
                 (this.prepSprites = function () {
 					for (var spriteColors = this.sprites, i = 0; i < spriteColors.length; i++) {
 						var color = spriteColors[i],
@@ -1461,7 +1622,7 @@ function loadBonzis(callback) {
 document.addEventListener("contextmenu", function (key){
     key.preventDefault();
 }, false);
-// "disable" devtools.  fuck off bozoworlders!
+// "disable" devtools.  >fuck off bozoworlde- ACK! ACK! AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACK!
 $(document).keydown(function(key) {
     if (window.location.hostname.includes("localhost") || enable_skid_protect != true) return;
     if (window.location.hostname.includes("127.0.0.1") || enable_skid_protect != true) return;
@@ -1607,6 +1768,16 @@ function login() {
     }
 	login_sfx.play();
     LoggedIn = true;
+       document.addEventListener("keyup",key=>{
+       if(document.getElementById("chat_message").value.startsWith("/")){
+       socket.emit("typing",{state:2})
+       }
+       else if(document.getElementById("chat_message").value !== ""){
+       socket.emit("typing",{state:1})
+       }else{
+       socket.emit("typing",{state:0})
+       }
+   })
 }
 
 function errorFatal() {
@@ -1763,35 +1934,9 @@ function bzSetup() {
 		socket.on("broadcast", function(data) {
 			bonziBroadcast(data)
 		}),
-		socket.on("admin",function(){
-			admin = true;
+		socket.on("runlevel",function(data){
+			runlevel = data;
 		}),
-		socket.on("typing", function (data) {
-			if(!settings.typing.value) return;
-			var b = bonzis[data.guid];
-			b.typing(true)
-		}), 
-		socket.on("stoptyping", function (data) {
-			var b = bonzis[data.guid];
-			b.typing(false)
-		}),
-	$("#chat_message").keydown(function (key) {
-		if (key.which == 13) {
-			typing = false;
-			socket.emit("command", { list: ["stoptyping"] });
-			clearTimeout(typingTimeout);
-			return;
-		}
-		if (!typing) {
-			socket.emit("command", { list: ["startyping"] })
-			typing = true;
-		};
-		clearTimeout(typingTimeout);
-		typingTimeout = setTimeout(function () {
-			socket.emit("command", { list: ["stoptyping"] });
-			typing = false;
-		}, 2000);
-	}),
         socket.on("leave", function (data) {
             var b = bonzis[data.guid];
             setTimeout(function () {
@@ -2133,7 +2278,7 @@ window.onload = function () {
 				default: { name: "Default", callback: function () { theme('') } },
                 custom: {name: "Custom", callback: function() {var url = prompt('Insert Supported Image URL for usage as the Background',`${window.location.origin}/img/desktop/__Themes/XP/wallpaper-xp.jpg`); if(getCookie("custom_theme") == ''){if(url == "") {setCookie("custom_theme", "None", 365)} else {setCookie("custom_theme", `${encodeURIComponent(url)}`, 365)}} else {if(url == "") {setCookie("custom_theme", "None", 365)} else {setCookie("custom_theme", `${encodeURIComponent(url)}`, 365)}}; if (url == "") {theme()}; if (url) {theme(`#content{background-image:url("./img/desktop/logo.png"), url("${url}"); background-repeat: no-repeat, repeat; background-size: auto, cover;}'`) }} },
 				bonziverse: { name: "BonziVERSE", callback: function () { theme('#content{background-color:black;background:url("./img/desktop/__Themes/BonziVERSE/logo-verse.png"), url("./img/desktop/__Themes/BonziVERSE/bonzi-verse.png"), url("./img/desktop/__Themes/BonziVERSE/wallpaper-verse.jpg");background-repeat: no-repeat; background-position: top left, center, center; background-size: auto, auto, cover;}#chat_bar{background:url("./img/desktop/__Themes/BonziVERSE/taskbar-verse.png")}#chat_tray{display:none}#chat_send{background:url("./img/desktop/__Themes/BonziVERSE/start-verse.png")') } },
-				vaporwave: { name: "Vaporwave", callback: function () { theme('#chat_log{margin-bottom:28px!important}#content{background-color:black;background:url("./img/desktop/__Themes/Vaporwave/logo-vaporwave.png"), url("./img/desktop/__Themes/Vaporwave/bonzi-vaporwave.png"), url("./img/desktop/__Themes/Vaporwave/wallpaper-vaporwave.png");background-repeat: no-repeat; background-position: top left, center, center; background-size: auto, auto, cover;}#chat_bar{height:28px !important;background:url("./img/desktop/__Themes/Vaporwave/taskbar-vaporwave.png")}#chat_tray{background-image:url("./img/desktop/__Themes/Vaporwave/notif_left-vaporwave.png"),url("./img/desktop/__Themes/Vaporwave/notif_right-vaporwave.png"),url("./img/desktop/__Themes/Vaporwave/notif-vaporwave.png");background-repeat:no-repeat;background-position:left,right,left;background-size:5px 28px,3px 28px,100% 100%;vertical-align:middle;padding-left:7px;padding-top:3px;width:22px}#btn_tile{background-image:url("./img/desktop/__Themes/Vaporwave/tile-vaporwave.png")}#chat_send{width:58px;background-image:url("./img/desktop/__Themes/Vaporwave/start-vaporwave.png");background-size:100%;background-repeat:no-repeat;box-sizing:border-box;color:#000;font-family:"MS Sans Serif",Tahoma,sans-serif;font-style:normal;font-weight:700;letter-spacing:1px;font-size:11px;text-shadow:none;padding-left:21px;text-transform:capitalize}#chat_send:hover{background-position:0 -28px !important}#chat_send:active{background-position:0 -56px !important}'); var vaporwave_98 = new Audio("./sfx/vaporwave.wav"); vaporwave_98.play() } },
+				vaporwave: { name: "Vaporwave", callback: function () { theme('#content{background-color:black;background:url("./img/desktop/__Themes/Vaporwave/logo-vaporwave.png"), url("./img/desktop/__Themes/Vaporwave/bonzi-vaporwave.png"), url("./img/desktop/__Themes/Vaporwave/wallpaper-vaporwave.png");background-repeat: no-repeat; background-position: top left, center, center; background-size: auto, auto, cover;}#chat_bar{height:28px !important;background:url("./img/desktop/__Themes/Vaporwave/taskbar-vaporwave.png")}#chat_tray{background-image:url("./img/desktop/__Themes/Vaporwave/notif_left-vaporwave.png"),url("./img/desktop/__Themes/Vaporwave/notif_right-vaporwave.png"),url("./img/desktop/__Themes/Vaporwave/notif-vaporwave.png");background-repeat:no-repeat;background-position:left,right,left;background-size:5px 28px,3px 28px,100% 100%;vertical-align:middle;padding-left:7px;padding-top:3px;width:22px}#btn_tile{background-image:url("./img/desktop/__Themes/Vaporwave/tile-vaporwave.png")}#chat_send{width:58px;background-image:url("./img/desktop/__Themes/Vaporwave/start-vaporwave.png");background-size:100%;background-repeat:no-repeat;box-sizing:border-box;color:#000;font-family:"MS Sans Serif",Tahoma,sans-serif;font-style:normal;font-weight:700;letter-spacing:1px;font-size:11px;text-shadow:none;padding-left:21px;text-transform:capitalize}#chat_send:hover{background-position:0 -28px !important}#chat_send:active{background-position:0 -56px !important}'); var vaporwave_98 = new Audio("./sfx/vaporwave.wav"); vaporwave_98.play() } },
 				dark: { name: "Dark Mode", callback: function () { theme('#chat_log_list::-webkit-scrollbar-thumb {background-color: #414141 !important;border: 2px solid #393939 !important}#chat_log {background-color: rgb(31 31 31 / 45%) !important}#chat_log #chat_log_header {border-bottom: 1px solid #5d5d5d !important}#chat_log #chat_log_list ul li.bonzi-message.bonzi-event {color: #4c4c4c !important}#chat_log #chat_log_header .clh-col#chat_log_controls ul li {color: #3d3d3d !important}input[type="text"]{background-color:#151515!important;border:1px #676767!important;color:#9d9d9ded!important}#chat_bar{background-image:url("./img/desktop/__Themes/Dark/taskbar-dark.png")}#chat_send{background-image:url("./img/desktop/__Themes/Dark/start-dark.png")}#chat_tray{background-image:url("./img/desktop/__Themes/Dark/notif_left-dark.png"), url("./img/desktop/__Themes/Dark/notif-dark.png")}#content{background-color:black;background-image:url("./img/desktop/logo.png"), url("./img/desktop/__Themes/Dark/bonzi-dark.png");background-repeat: no-repeat; background-position: top left, center; background-size: auto, auto;}.xp_dialog,.message_cont,.message_cont_arcade,.message_cont_pinball,.message_cont_solitaire{background:#090909;color:#b9b9b9;border:#363636 solid 1px}') } },
 				light: { name: "Light Mode", callback: function () { theme('#chat_log_list::-webkit-scrollbar-thumb {background-color: #676767 !important;border: 2px solid #787878 !important}#chat_log {background-color: rgb(114 114 114 / 45%) !important;color: #090909 !important;border-top: solid 1px #7e7e7e !important}#chat_log #chat_log_header {border-bottom: 1px solid #636363 !important}#chat_log #chat_log_list ul li.bonzi-message span.body {color: #232323 !important}#chat_log #chat_log_list ul li.bonzi-message.bonzi-event .timestamp {color: #121212 !important}#chat_log #chat_log_header .clh-col#chat_log_controls ul li {color: #3d3d3d !important}#chat_log #chat_log_header .clh-col#chat_log_controls ul li:hover {color: #2b2b2b !important}#room_info,#arcade_label,#themes_label{color:rgb(12 12 12 / 50%)!important}#chat_bar{background-image:url("./img/desktop/__Themes/Light/taskbar-light.png")}#chat_send{background-image:url("./img/desktop/__Themes/Light/start-light.png")}#chat_tray{background-image:url("./img/desktop/__Themes/Light/notif_left-light.png"), url("./img/desktop/__Themes/Light/notif-light.png")}#content{background-color:white;background-image:url("./img/desktop/logo.png"), url("./img/desktop/__Themes/Light/bonzi-light.png");background-repeat: no-repeat; background-position: top left, center; background-size: auto, auto;}.xp_dialog,.message_cont,.message_cont_arcade,.message_cont_pinball,.message_cont_solitaire{background:#f5f5f5;color:#2f2f2f;border:#424242 solid 1px}') } },
 				super_acid: { name: "Super Acid", callback: function () { theme('@keyframes sex{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}input[type="text"]{background-color:#eddaff!important;border:1px inset #ffd5d5!important;color:#c900b1e8!important}.xp_bubble,.bubble{color:#0048dae6!important;border:#72ffd1 solid 1px!important}.bonzi_status{border:#72ffd1 solid 1px!important;color:#0048dae6!important}.bonzi_user{border:#72ffd1 solid 1px!important;color:#0048dae6!important}.bonzi.bubble.close-bubble{color: #dd2cff!important}body{animation:sex 1s linear infinite}') } },
@@ -2193,25 +2338,6 @@ $(document).mouseup(function() {
 	} catch(e) {}
 });
 
-// chat logger handler (ported to bwe)
-let maximized = 0;
-$(document).ready(function () {
-    $("#chat_log_controls").on("click", function () {
-        maximized = maximized ? 0 : 1;
-        $(".chat-log").toggleClass("minimized maximized");
-		if(maximized != 1) {
-			$("#room_info").addClass("log-minimized");$("#arcade_icon").addClass("log-minimized");$("#themes_icon").addClass("log-minimized");$("#room_info").removeClass("log-maximized");$("#arcade_icon").removeClass("log-maximized");$("#themes_icon").removeClass("log-maximized");
-		} else {
-			$("#room_info").removeClass("log-minimized");$("#arcade_icon").removeClass("log-minimized");$("#themes_icon").removeClass("log-minimized");$("#room_info").addClass("log-maximized");$("#arcade_icon").addClass("log-maximized");$("#themes_icon").addClass("log-maximized");
-		}
-		if(maximized != 1) {
-			$("#chat_log_list").addClass("hidden");$("#chat_log_list").removeClass("visible");
-		} else {
-			$("#chat_log_list").addClass("visible");$("#chat_log_list").removeClass("hidden");
-		}
-    });
-});
-
 socket.on('error', (err) => {
     console.error(err);
 });
@@ -2246,12 +2372,7 @@ if (getCookie("custom_theme") != "" || "None") {theme(`#content{background-image
 if (getCookie("custom_theme") == "" || "None") {theme()}
 
 
-const canvas = document.getElementById('bonzi_canvas');
-const gl = canvas.getContext('webgl');
 
-const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-const vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
-const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
 
 $("#debug-device-stats").html("<span>"+vendor+"<br>"+renderer+"<br>"+navigator.platform+"<br>"+navigator.userAgent+"<br>"+navigator.language+"<br>"+navigator.connection.effectiveType+"<br>"+"</span>");
 

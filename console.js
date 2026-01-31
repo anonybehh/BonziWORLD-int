@@ -1,5 +1,5 @@
 const Ban = require('./ban.js');
-const io = require('./server.js').io;
+const io = require('./index.js').io;
 let commands = {
     "ban": {
         "help": "ip [length reason]",

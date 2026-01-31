@@ -40,7 +40,7 @@ This part is unneeded. The client comes pre-built.
 ## Server
 ```
 npm i --force
-node server.js
+node index.js
 ```
 ### Server (nginx)
 <pre><span><code><a href="https://www.youtube.com/watch?v=krcYPrjIDzU" alt="Tutorial" title="Tutorial">Tutorial</a>

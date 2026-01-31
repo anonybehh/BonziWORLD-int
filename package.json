@@ -13,9 +13,9 @@
   "bugs": {
     "url": "https://github.com/CosmicStar98/BonziWORLD-Enhanced/issues"
   },
-  "main": "server.js",
+  "main": "index.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node index.js"
   },
   "engines": {
     "node": ">=19"

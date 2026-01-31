@@ -19,6 +19,335 @@ body, html  {
 .text-right  {
     text-align: right;
 }
+#chat_log_button {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 40px;
+    height: 30px;
+    border: 1px solid white;
+    border-radius: 4px;
+    background:
+        center / 16px no-repeat url("bars.svg"),
+        radial-gradient(circle at 4px 4px, #fff6 0%, #0000 70%),
+        linear-gradient(to top, #512677, #0000 12px),
+        linear-gradient(to left, #512677, #0000 12px),
+        linear-gradient(to bottom, #945cc5 2px, #0000 3px),
+        linear-gradient(to right, #945cc5 2px, #0000 3px),
+        #6310ac;
+}
+
+/* inconsistent as fuck in true XP style */
+#chat_log_button:hover {
+    background:
+        center / 16px no-repeat url("../../bars.svg"),
+        radial-gradient(circle at 4px 4px, #fff6 0%, #0000 100%),
+        linear-gradient(to top, #5e3b7c, #0000 12px),
+        linear-gradient(to left, #5e3b7c, #0000 12px),
+        linear-gradient(to bottom, #b27fdf 2px, #0000 3px),
+        linear-gradient(to right, #b27fdf 2px, #0000 3px),
+        #8832d4;
+}
+
+#chat_log_button:active {
+    background:
+        center / 16px no-repeat url("../../bars.svg"),
+        radial-gradient(circle at 4px 4px, #fff3 0%, #0000 70%),
+        linear-gradient(to top, #6e4196 2px, #0000 3px),
+        linear-gradient(to left, #6e4196 2px, #0000 3px),
+        linear-gradient(to right, #361950, #0000 12px),
+        linear-gradient(to bottom, #361950, #0000 12px),
+        #5a1f8f;
+}
+
+#chat_log {
+    position: absolute;
+    width: 350px;
+    z-index: 9999;
+    height: calc(100% - 30px);
+}
+
+body.vaporwave #chat_log_button {
+    background: center no-repeat url("../../img/desktop.vaporwave/logger.png") #c0c0c0;
+    border: 2px solid;
+    border-color: white black black white;
+    border-radius: 0;
+    width: 36px;
+    height: 36px;
+}
+
+body.vaporwave #chat_log_button:active {
+    background-position: calc(50% + 1px) calc(50% + 1px);
+    border-color: black white white black;
+}
+
+#chat_log .window_body {
+    justify-content: flex-start;
+    display: flex;
+}
+
+#chat_log_resize {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    bottom: 0px;
+    width: 12px;
+    cursor: ew-resize;
+    user-select: none;
+}
+
+#chat_log_content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden scroll;
+    font-size: 12pt;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: break-word;
+}
+
+#chat_log_content hr:first-child {
+    display: none;
+}
+
+.window {
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+}
+
+.window_header {
+    display: flex;
+    user-select: none;
+    align-items: center;
+    height: 32px;
+    padding: 2px 7px 0 10px;
+    border-image: url("../../img/desktop/window_header.png") 0 9 fill / 0px 9px;
+    image-rendering: pixelated;
+    color: white;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-smooth: never;
+    -webkit-font-smoothing : none;
+    font-size: 16px;
+    text-shadow: #0006 2px 2px 1px;
+}
+
+body.vaporwave .window_header {
+    border-image: url("../../img/desktop.vaporwave/window_header.png") 0 9 fill / 0px 9px;
+    height: 26px;
+    font-size: 12px;
+    text-shadow: none;
+}
+
+.window_body {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    padding: 0px 5px 5px 5px;
+    border-image: url("../../img/desktop/window_border.png") 0 6 6 6 / 0px 6px 6px 6px;
+    image-rendering: pixelated;
+    background: #ffe;
+    overflow: hidden;
+}
+
+body.vaporwave .window_body {
+    border-image: url("../../img/desktop.vaporwave/window_border.png") 0 6 6 6 / 0px 6px 6px 6px;
+    background: white;
+}
+
+.window_close {
+    margin-left: auto;
+    width: 21px;
+    height: 21px;
+    margin-bottom: 2px;
+    background-image: url("../../img/desktop/close.png");
+}
+
+body.vaporwave .window_close {
+    background-image: url("../../img/desktop.vaporwave/close.png");
+    margin-bottom: 0;
+}
+
+.window_close:hover {
+    background-position-y: -21px;
+}
+
+.window_close:active {
+    background-position-y: -42px;
+}
+
+#chat_log .window_body {
+    justify-content: flex-start;
+    display: flex;
+}
+
+.window_content {
+    flex: 1;
+    padding: 2px;
+    overflow: hidden auto;
+}
+
+.settings .window_content {
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+}
+
+.blacklist {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.export_window .window_content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.import_window .window_content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.log_message {
+    display: flex;
+    flex-direction: row;
+    padding: 1px 6px;
+    gap: 12px;
+    image-rendering: auto;
+    position: relative;
+}
+
+.log_message:hover {
+    background-color: #0002;
+}
+
+.log_time {
+    color: #bbb;
+}
+.log_message:hover .reply, .log_message:hover .ban, .log_message:hover .delete {
+    display: block;
+}
+
+.log_icon {
+    position: relative;
+    align-self: flex-start;
+    flex-shrink: 0;
+    width: 25px;
+    height: 25px;
+
+    img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.log_left_spacing {
+    /* good fucking element */
+    width: 25px;
+    flex-shrink: 0;
+}
+
+.log_message_cont {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.log_message_cont>b:empty {
+    display: none;
+}
+
+.reply, .ban, .delete {
+    display: none;
+    width: 14px;
+    height: 14px;
+    margin: 2px;
+    position: absolute;
+    top: 1px;
+    cursor: pointer;
+    user-select: none;
+}
+
+gay-big {
+    font-size: 1.5em;
+}
+
+@keyframes move {
+    from {
+        background-position-x: 500px;
+    }
+
+    to {
+        background-position-x: 0;
+    }
+}
+
+gay-spoiler {
+    background-color: darkslategrey;
+    border-radius: 3px;
+    color: transparent;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s;
+    cursor: pointer;
+}
+[hidden] {
+    display: none !important;
+}
+gay-spoiler:hover {
+    background-color: #777;
+}
+
+gay-spoiler.reveal {
+    background-color: #5555;
+    color: black;
+    user-select: all;
+    cursor: auto;
+}
+
+gay-spoiler:not(.reveal) gay-rainbow {
+    background: none;
+}
+
+gay-rainbow gay-spoiler:not(.reveal) {
+    background-image: linear-gradient(120deg in hsl longer hue, red, red, red);
+    background-size: 500px;
+    animation: move 2s linear infinite;
+}
+
+gay-rainbow {
+    background-image: linear-gradient(120deg in hsl longer hue, red, red, red);
+    background-size: 500px;
+    background-clip: text;
+    color: transparent;
+    animation: move 2s linear infinite;
+}
+
+code {
+    border: 1px solid #bbb;
+    background-color: #ddd;
+    border-radius: 4px;
+    font: monospace;
+    padding: 0 0.2em;
+}
+
+gay-rainbow code {
+    background-image: linear-gradient(#ddd8), linear-gradient(120deg in hsl longer hue, red, red, red);
+    background-size: 500px;
+    animation: move 2s linear infinite;
+    border-color: #0004;
+    color: black;
+}
 
 
 @keyframes rainbow {
@@ -446,7 +775,7 @@ input[type="text"]  {
     left: 0;
     -webkit-user-select: none;
     user-select: none;
-    filter: drop-shadow(0px 0px 3px #747474);
+    filter: drop-shadow(15px -5px 5px rgba(0, 0, 0, 0.356));
 }
 
 .btn {
@@ -1565,260 +1894,6 @@ audio::-webkit-media-controls-time-remaining-display  {
     visibility: visible;
 }
 
-#chat_log {
-    background-color: #424242;
-    background-color: rgba(84, 13, 120, 0.45);
-    position: absolute;
-    bottom: 0px;
-    margin-bottom: 30px;
-    left: 0px;
-    width: 100%;
-    height: 150px;
-    font-size: 12px;
-    font-family: "Ubuntu Mono", monospace;
-    border-top: solid 1px #f2f2f2;
-    color: #fafafa;
-    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-#chat_log .clc-maximize {
-    display: none;
-}
-#chat_log .clc-minimize {
-    display: none;
-}
-#chat_log .clc-status-idle {
-    display: none;
-}
-#chat_log .clc-status-refreshing {
-    display: none;
-}
-#chat_log .clc-status-muted {
-    display: none;
-}
-#chat_log .clc-status-unmuted {
-    display: none;
-}
-#chat_log .clc-status-sapi-disabled {
-    display: none;
-}
-#chat_log .clc-status-sapi-enabled {
-    display: none;
-}
-#chat_log.status-sapi-disabled .clc-status-sapi-disabled {
-    display: block;
-}
-#chat_log.status-sapi-disabled .clc-status-sapi-enabled {
-    display: none !important;
-}
-#chat_log.status-sapi-enabled .clc-status-sapi-enabled {
-    display: block;
-}
-#chat_log.status-sapi-enabled .status-sapi-disabled {
-    display: none !important;
-}
-#chat_log.status-muted .clc-status-muted {
-    display: block;
-}
-#chat_log.status-muted .clc-status-unmuted {
-    display: none !important;
-}
-#chat_log.status-unmuted .clc-status-unmuted {
-    display: block;
-}
-#chat_log.status-unmuted .clc-status-muted {
-    display: none !important;
-}
-#chat_log.status-idle .clc-status-idle {
-    display: block;
-}
-#chat_log.status-idle .clc-status-refreshing {
-    display: none !important;
-}
-#chat_log.status-refreshing .clc-status-refreshing {
-    display: block;
-}
-#chat_log.status-refreshing .clc-status-idle {
-    display: none !important;
-}
-#chat_log.minimized {
-    height: 20px;
-}
-#chat_log.minimized .clc-maximize {
-    display: block;
-}
-#chat_log.minimized .clc-minimize {
-    display: none !important;
-}
-#chat_log.maximized {
-    height: 150px;
-}
-#chat_log.maximized .clc-minimize {
-    display: block;
-}
-#chat_log.maximized .clc-maximize {
-    display: none !important;
-}
-
-#chat_log #chat_log_header {
-    display: flex;
-    flex-flow: row nowrap;
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    right: 0px;
-    width: 100%;
-    height: 20px;
-    background-color: rgba(0, 0, 0, 0.25);
-    border-bottom: 1px solid #5b1784;
-}
-#chat_log #chat_log_header .clh-col {
-    flex-grow: 1;
-}
-#chat_log #chat_log_header .clh-col#chat_log_status {
-    flex-grow: 3;
-}
-#chat_log_controls ul i {
-    cursor: pointer;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    height: 100%;
-    text-align: right;
-    padding-right: 8px;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li {
-    display: inline-block;
-    margin-left: 10px;
-    font-size: 14px;
-    padding-top: 3px;
-    color: #bdbdbd;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li:hover {
-    color: #eeeeee;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li i {
-    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li i.clc_con {
-    color: #c0392b;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li i.clc_con.disconnected {
-    color: #c0392b;
-}
-#chat_log #chat_log_header .clh-col#chat_log_controls ul li i.clc_con.connected {
-    color: #aed581;
-}
-#chat_log #chat_log_list {
-    width: 100%;
-    margin-top: 20px;
-    height: 130px;
-    overflow-x: hidden;
-    overflow-y: scroll;
-}
-#chat_log #chat_log_list ul {
-    margin: 0 auto;
-    padding: 2px;
-    padding-top: 0px;
-    list-style: none;
-}
-#chat_log #chat_log_list ul li.bonzi-message {
-    cursor: default;
-}
-#chat_log #chat_log_list ul li.bonzi-message span {
-    font-family: "Ubuntu Mono", monospace;
-}
-#chat_log #chat_log_list ul li.bonzi-message span.bonzi-name {
-    cursor: pointer;
-}
-#chat_log #chat_log_list ul li.bonzi-message span.bonzi-name .bonzi-name-icon {
-    height: 12px;
-    font-size: 10px;
-    line-height: 12px;
-    vertical-align: middle;
-    margin-right: 3px;
-}
-#chat_log #chat_log_list ul li.bonzi-message span.body {
-    word-break: break-all;
-}
-#chat_log #chat_log_list ul li.bonzi-message span.body i {
-    line-height: 12px;
-    font-size: 12px;
-    height: 12px;
-    vertical-align: bottom;
-    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-#chat_log #chat_log_list ul li.bonzi-message span.body i.color-youtube {
-    color: #e53935;
-}
-#chat_log #chat_log_list ul li.bonzi-message span.body i.color-youtube:hover,
-#chat_log #chat_log_list ul li.bonzi-message span.body i.color-youtube:active {
-    color: #ef5350;
-}
-#chat_log #chat_log_list ul li.bonzi-message.bonzi-event {
-	font-size: 13px;
-    font-weight: bold;
-    font-style: italic;
-    color: #181818;
-}
-/*#chat_log #chat_log_list ul li.bonzi-message.bonzi-event .event-source {
-    text-transform: capitalize;
-}*/
-#chat_log #chat_log_list ul li.bonzi-message.bonzi-event .timestamp {
-    color: #fafafa;
-    font-style: normal !important;
-}
-#chat_log #chat_log_list ul li.bonzi-message.bonzi-event .log-discord {
-    font-weight: bold;
-}
-#chat_log #chat_log_list ul li.bonzi-message.bonzi-event .log-discord .log-discord-link {
-    color: #3498db;
-    text-decoration: none;
-    font-weight: bold;
-}
-#chat_log #chat_log_list #cll-glue-toggle {
-    position: absolute;
-    font-size: 20px;
-    margin: 0 auto;
-    bottom: 5px;
-    left: 50%;
-    transform: translate(-50%, 0);
-    background-color: rgba(98, 33, 142, 0.5);
-    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-#chat_log #chat_log_list #cll-glue-toggle i {
-    color: #ffeb3b;
-    opacity: 0.7;
-    transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-#chat_log #chat_log_list #cll-glue-toggle i:hover,
-#chat_log #chat_log_list #cll-glue-toggle i:active {
-    color: #fdd835;
-    opacity: 1;
-}
-#chat_log.unglued #cll-glue-toggle {
-    display: block !important;
-}
-#chat_log.glued #cll-glue-toggle {
-    opacity: 0;
-    pointer-events: none;
-}
-
-#chat_log_list::-webkit-scrollbar-track {
-    -webkit-box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.3);
-    background-color: transparent;
-}
-
-#chat_log_list::-webkit-scrollbar {
-    width: 6px;
-    background-color: transparent;
-}
-
-#chat_log_list::-webkit-scrollbar-thumb {
-    background-color: #9b59b6;
-    border: 2px solid #8e44ad;
-}
 
 #room_info {
     bottom: 180px;
