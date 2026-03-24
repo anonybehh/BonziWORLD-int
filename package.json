@@ -5,7 +5,9 @@
   "author": "Cosmic",
   "private": true,
   "license": "MIT",
-  "keywords": ["bonziworld"],
+  "keywords": [
+    "bonziworld"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/CosmicStar98/BonziWORLD-Enhanced.git"

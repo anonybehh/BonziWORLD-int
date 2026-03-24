@@ -46,6 +46,7 @@ if (settings.express.serveStatic) app.use(express.static(__dirname + "/web/www")
 app.use(bodyparser.urlencoded({ extended: false }));
 app.use(bodyparser.json());
 app.use(cookieParser());
+app.use("/bonzitv", express.static(__dirname + "/bonzi_tv"));
 app.get('/readme.html', function(req, res) {
   res.sendFile(__dirname + '/web/www/readme/index.html');
 });

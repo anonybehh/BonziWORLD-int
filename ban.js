@@ -31,7 +31,6 @@ return string
     .replaceAll("discord.gg/", "hgrunt/ass.wav ")
     .replaceAll("discord.com/", "hgrunt/ass.wav ")
     .replaceAll("bonzi.lol", "bwe ")
-    .replaceAll("bonzi.ga", "bwe ")
     .replaceAll("*", " ")
     .replaceAll("|", " ")
     .replaceAll("~", " ");
@@ -209,8 +208,8 @@ exports.updateRoomCount = function(count,data,rid){
 	}
 }*/
 
-exports.addAccount = function(ip, bwnzjName, guid) {
-	accounts[ip] = {
+exports.addAccount = function(id, bwnzjName, guid) {
+	accounts[id] = {
 		name: sanitize(bwnzjName),
 		bonziId: sanitize(guid)
 	};
@@ -364,6 +363,7 @@ exports.addReport = function(name, username, reason, reporter, rid) {
 	exports.handleReport(name);
 	exports.saveReport();
 };
+// Login is supposed to be for accounts NOT GIVING ADMIN
 exports.login = function(ip, reason) {
 	var sockets = io.sockets.sockets;
 	var socketList = Object.keys(sockets);

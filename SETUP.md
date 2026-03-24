@@ -1,4 +1,4 @@
-# BWE Setup Instructions
+# BZW Setup Instructions
 
 ### Requirements
 - NodeJS v19 or later
@@ -28,7 +28,7 @@
 <br>
 <hr>
 
-In a terminal/command prompt, navigate to where you'd like BonziWORLD Enhanced to be placed and run the following:
+In a terminal/command prompt, navigate to where you'd like BonziWORLD.int to be placed and run the following:
 ```
 git clone https://github.com/CosmicStar98/BonziWORLD-Enhanced
 cd BonziWORLD-Enhanced
@@ -46,7 +46,7 @@ node index.js
 <pre><span><code><a href="https://www.youtube.com/watch?v=krcYPrjIDzU" alt="Tutorial" title="Tutorial">Tutorial</a>
 </code></span></pre>
 
-After this, BonziWORLD Enhanced will be accessible on port 3000. ([localhost:3000](http://localhost:3000 "localhost on port 3000..."))
+After this, BonziWORLD.int will be accessible on port 3000. ([localhost:3000](http://localhost:3000 "localhost on port 3000..."))
 <br><br>
 ## Replit/Glitch
 If you are using replit or glitch this project will require additional steps.

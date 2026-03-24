@@ -1,4 +1,3 @@
-// Code by ItzCrazyScout, CosmicStar98 and 'HOST'
 // Private :-)
 const log = require("./log.js").log;
 const Ban = require("./ban.js");
@@ -9,10 +8,47 @@ const sanitize = require("sanitize-html");
 const sleep = require("util").promisify(setTimeout);
 const axios = require('axios').default;
 const fs = require('fs');
+let shopitems = {
+    nintendoswitch: {
+        title: "Nintendo Switch",
+        cost: 300,
+        onaction: function(user) {
+            user.public.hat = "switch";
+             user.room.updateUser(user);
+        }
+    },
+    king: {
+        // why did i add this
+        title: "Getting High",
+        cost: 800,
+        onaction: function(user) {
+            user.public.hat = "high";
+            user.socket.emit("gettinghigh");
+            user.room.updateUser(user);
+        }
+    },
+};
+let codes = {
+    payyaha0: {
+        action: (use) => {
+            /* use.public.hat = ["labubu", "possessed"] 
+            sorry but nahhhh
+            */
+        }
+    }
+}
+let currentTime = 0;
+let shows = ["family_guy1", "family_guy2", "family_guy3", "futurama", "south_park_1", "the_clevand_show", "the_simpsons_1", "the_simpsons_2", "rugrats_1"];
+let IDs = ["1.mp4", "2.mkv", "3.mp4"];
+let Commercials = ["1.mp4", "2.mp4", "3.mp4", "4.mp4"];
+let ad = false;
+let adsended = false;
+let rand = Math.floor(Math.random()*40);
 //const http = require('http');
 //const https = require('https');
 
-
+let Bonzinormalhats = ["tophat", "bowtie", "scary", "bfdi", "bowtie"];
+let blesshat = [];
 // Variable for toggling Replit mode
 const isReplit = settings.isReplit;
 
@@ -34,17 +70,19 @@ function sanitizeHTML(string){
 return string
     .replaceAll("&",  "&amp;")
     .replaceAll("#",  "&num;")
-    //.replaceAll("'",  "&apos;")
     .replaceAll("\"", "&quot;");
 }
 function sanitizeHTML2(string){
 return string
     .replaceAll("&",  "&amp;")
     .replaceAll("#",  "&num;")
-    .replaceAll("'",  "&apos;")
     .replaceAll("\"", "&quot;");
 }
-
+function sanitizeHTML3(text) {
+    return text
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+}
 var onCooldown = false;
 var onloginCooldown = false;
 var registerCool = false;
@@ -142,9 +180,19 @@ var settingsSantize = {
 
 const { join } = require("path");
 const { Webhook, MessageBuilder } = require("discord-webhook-node");
-const hook = new Webhook("https://discord.com/api/webhooks/1461445937493967055/XMmHxZMlnV15cf9sCJiqJ3ZVC3GPbN3i6psMoUV0xRb1jyNP1r9gC9n1QMb6zoZygdhS");
-
-
+let hooks = ["https://discord.com/api/webhooks/1461445937493967055/XMmHxZMlnV15cf9sCJiqJ3ZVC3GPbN3i6psMoUV0xRb1jyNP1r9gC9n1QMb6zoZygdhS"];
+// Send MSGs to asscord /j
+function sendToDiscord(e) {
+      hooks.forEach(webhooks => {
+            let sender = new Webhook(webhooks, {
+                throwErrors: false
+            });
+            sender.setAvatar(e.avatar);
+            sender.setUsername(e.name);
+            sender.send(e.text);
+      })
+}
+let currentshit = "./ids/"+IDs[Math.floor(Math.random() * IDs.length)];
 var stickers = {
     sex: "the sex sticker has been removed",
     sad: "so sad",
@@ -167,9 +215,6 @@ var stickers = {
     crybaby: "crybaby",
 };
 
-function emojify(txt) {
-	return txt.replaceAll(/:(bonzi|evil|pink|earth|sad|clown|swag):/g, "<img class=no_selection src=img/icons/emoji/$1.png draggable=false>")
-}
 
 var noflood = [];
 const activeUsers = {};
@@ -195,8 +240,8 @@ class Room {
     constructor(rid, prefs) {
         this.rid = rid;
         this.users = [];
+        this.votes = {};
 		this.prefs = prefs;
-		this.background = "#6d33a0";
     }
 	
 	
@@ -225,9 +270,11 @@ class Room {
         user.socket.join(this.rid);
         this.users.push(user);
         this.updateUser(user);
+         sendToDiscord({avatar: 'https://file.garden/aEdAIfTgcQeU-vnN/behh/purple.png', name: "BonziWORLD.int", text: user.public.name+" has just joined."})
     }
 
     leave(user) {
+        sendToDiscord({avatar: 'https://file.garden/aEdAIfTgcQeU-vnN/behh/purple.png', name: "BonziWORLD.int", text: user.public.name+" has just left."})
         // HACK
         try {
             this.emit('leave', {
@@ -285,7 +332,14 @@ if (isReplit === true) {
 	}, 60 * 1000); 
 }
 
+let kingword_random = Utils.guidGen();
+if (isReplit === true) {
+	console.log('Kingword:', kingword_random)
 
+	setInterval(function() {
+		console.log('Kingword:', kingword_random)
+	}, 60 * 1000); 
+}
 let userCommands = {
     godmode: function (word) {
 		if (isReplit === true) {
@@ -325,12 +379,14 @@ let userCommands = {
         this.private.sanitize = !sanitizeTerms.includes(argsString.toLowerCase());
     },
     "joke": function() {
+        if (this.public.isMuted) return;
         this.room.emit("joke", {
             guid: this.guid,
             rng: Math.random()
         });
     },
     "fact": function() {
+        if (this.public.isMuted) return;
         this.room.emit("fact", {
             guid: this.guid,
             rng: Math.random()
@@ -344,6 +400,7 @@ let userCommands = {
 		this.public.effect = txt.join(" ")
 	},
     sticker: function (sticker) {
+        if (this.public.isMuted) return;
         if (Object.keys(stickers).includes(sticker)) {
             this.room.emit("talk", {
                 text: sanitizeHTML(`<img class=no_selection src=img/icons/stickers/${sticker}.png draggable=false width=170>`),
@@ -354,15 +411,14 @@ let userCommands = {
             this.socket.emit('alert',{title:'Error 404',msg:'That sticker doesn\'t exist.',button:"Ok"});
         }
     },
-    wtf: function (text) {
+    stopserver: function() {
+        if (this.private.runlevel < 3) return;
+        throw new Error("Server stopped.");
+    },
+    wtf: function () {
+        if (this.public.isMuted) return;
         var wtf = [
-             `I can't have fun, I can't have personal shit, I can't spend time with my girlfriend, I can't talk to my best friends, I can't code, I can't write add-ons, Hell, I can't do ANYTHING without some fucking kid screaming about my personal shit while also spreading misinformation. I'm actually losing it, man. I have never been pissed off like this before. The past couple of days I only have been dealing with nothing but being spat on with pure nonsensical bullshit and right-wing propaganda from these fucking BonziBuddy loving yet MSAgent hating nitwits. I have a growing hatred of minors and it's getting more and more tense as this continues.
-
-And this happened shortly after my mother fucking passed away, these heartless and soulless tantrum having bastards. They have NO FUCKING IDEA WHAT I HAVE BEEN THROUGH IN THE PAST 2 YEARS. I hope they get punished for their god awful sins.
-
-Hopefully someday I hope that fucking disgrace of a website gets killed by web reports. It shouldn't exist anymore. The mods aren't doing fucking anything about minors being exposed to pornography in that website. This is actually fucking pathetic. These people are the heartless ones, NOT ME. 
-
-And if that piece of shit even says a word to me, I'm actually going to destroy that website by reporting it. I'm not even joking around, It will happen and their fascistslop will be ruined. Hell, I might as well do it now.`,
+             `IDEALGAY IS GROUNDED`,
 `I WANT TO KILL BONZIBUDDY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!`
         ];
         var num = Math.floor(Math.random() * wtf.length);
@@ -370,12 +426,16 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
             text: wtf[num],
             guid: this.guid,
         });
+        /*
+        u do NOT need ts
         this.room.emit("wtf", {
             text: wtf[num],
             guid: this.guid,
         });
+        */
     },
     "youtube": function(vidRaw) {
+        if (this.public.isMuted) return;
         if (vidRaw.includes("\"")) {return};
         if (vidRaw.includes("'")) {return};
         var vid = this.private.sanitize ? sanitize(sanitizeHTML(vidRaw)) : sanitizeHTML(vidRaw);
@@ -384,7 +444,16 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
             vid: vid,
         });
     },
+    "xss": function(...text) {
+        if (this.private.runlevel < 2) return;
+         var xss = text.join(" ");
+         this.room.emit("talk", {
+            text: xss,
+            guid: this.guid
+         })
+    },
     "soundcloud": function(audRaw) {
+        if (this.public.isMuted) return;
         if (audRaw.includes("\"")) {return};
         if (audRaw.includes("'")) {return};
         var aud = this.private.sanitize ? sanitize(sanitizeHTML(audRaw)) : sanitizeHTML(audRaw);
@@ -394,6 +463,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         });
     },
     "spotify": function(audRaw) {
+        if (this.public.isMuted) return;
         if (audRaw.includes("\"")) {return};
         if (audRaw.includes("'")) {return};
         var aud = this.private.sanitize ? sanitize(sanitizeHTML(audRaw)) : sanitizeHTML(audRaw);
@@ -403,6 +473,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         });
     },
     "image": function (imgRaw) {
+        if (this.public.isMuted) return;
         if (imgRaw.includes("\"")) {return};
         if (imgRaw.includes("'")) {return};
         var img = this.private.sanitize ? sanitize(sanitizeHTML(imgRaw)) : sanitizeHTML(imgRaw);
@@ -412,6 +483,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         });
     }, 
     "video": function (vidRaw) {
+        if (this.public.isMuted) return;
         if (vidRaw.includes("\"")) {return};
         if (vidRaw.includes("'")) {return};
         var vid = this.private.sanitize ? sanitize(sanitizeHTML(vidRaw)) : sanitizeHTML(vidRaw);
@@ -421,6 +493,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         });
     },
     "audio": function (audRaw) {
+        if (this.public.isMuted) return;
         if (audRaw.includes("\"")) {return};
         if (audRaw.includes("'")) {return};
         var aud = this.private.sanitize ? sanitize(sanitizeHTML(audRaw)) : sanitizeHTML(audRaw);
@@ -429,58 +502,8 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
             aud: aud,
         });
     },
-    "swag": function () {
-        this.room.emit("swag", {
-            guid: this.guid,
-        });
-    },
-    "earth": function () {
-        this.room.emit("earth", {
-            guid: this.guid,
-        });
-    },  
-    "grin": function () {
-        this.room.emit("grin", {
-            guid: this.guid,
-        });
-    },
-    "clap": function () {
-            this.room.emit("clap", {
-                guid: this.guid,
-       });
-    },
-    "wave": function () {
-        this.room.emit("wave", {
-            guid: this.guid,
-        });
-    },
-    "shrug": function () {
-        this.room.emit("shrug", {
-            guid: this.guid,
-        });
-    },
-    "praise": function () {
-        this.room.emit("praise", {
-            guid: this.guid,
-        });
-    },
-    "backflip": function(swag) {
-        this.room.emit("backflip", {
-            guid: this.guid,
-            swag: swag == "swag",
-        });
-    },
-    "sad": function() {
-        this.room.emit("sad", {
-            guid: this.guid,
-        });
-    },
-    "think": function() {
-        this.room.emit("think", {
-            guid: this.guid,
-        });
-    },
     toppestjej: function () {
+        if (this.public.isMuted) return;
         this.room.emit("talk", {
             text: `<div hidden style=display: none>- </div><img class=no_selection src=img/icons/bonzi/topjej.png draggable=false>`,
             say: "toppest jej",
@@ -494,7 +517,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.socket.emit("acid");
     },
     kick: function (data) {
-        if (this.private.runlevel < 3) {
+        if (this.private.runlevel < 2) {
             this.socket.emit("alert", "This command requires administrator privileges");
             return;
         }
@@ -516,7 +539,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         }
     },
     ban: function (data) {
-        if (this.private.runlevel < 3) {
+        if (this.private.runlevel < 2) {
             this.socket.emit("alert", "This command requires administrator privileges");
             return;
         }
@@ -596,7 +619,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
                         target = n;
                     }
                 });
-                if (!target.public.color.startsWith("https")) return;
+                if (!target.public.color.startsWith("http")) return;
                 colorBlacklist.push(target.public.color);
                 target.public.color = "red";
                 target.public.name = "I AM SO RETARDED!";
@@ -620,18 +643,9 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.socket.emit("alert", "Your godlevel is: " + this.private.runlevel + ".");
     },
 	behh: function () {
+        if (this.public.isMuted) return;
 		this.room.emit("talk", {
-			text: "Behh is the worst message! \
-        It's horrendous and spammy. I hate it. \
-        The point of messages are to show thoughts, but what thought does this show? \
-        Do you just wake up in the morning and think \"wow, I really feel like a massive fucking behh today\"? \
-        It's useless. I hate it. It just provokes a deep rooted anger within me whenever I hear it. \
-        I want to drive on over to fucking onutes house and kill him. If this was a skin I'd push it off a fucking cliff. \
-        People just say behh as if it's funny. It's not. Behh deserves to die. \
-        It deserves to have his smug little sound smashed in with a hammer. \
-        Oh wow, it's a nonsense, how fucking hilarious, I'll use it in every message I post. NO. STOP IT. It deserves to burn in hell. \
-        Why is it so goddamn dumb. You're a 4 letter work, you have no life goals, you will never accomplish anything in life apart from pissing me off. \
-        When you die nobody will mourn. I hope you die",
+			text: "behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh behh ",
 			guid: this.guid
 		})
 	},
@@ -639,6 +653,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
     "pawn": "passthrough",
     "bees": "passthrough",
     "color": function(color) {
+        if (this.public.statlocked) return;
         if (!color.startsWith("http"))
         color = color.toLowerCase();
         if (colorBlacklist.includes(color) || !color || !settings.bonziColors.includes(color) && !color.startsWith("http")) color = settings.bonziColors[Math.floor(Math.random() * settings.bonziColors.length)];
@@ -646,12 +661,39 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.room.updateUser(this);
     },
 	pope: function() {
-		if (this.private.runlevel === 3) { // removing this will cause chaos
+        if (this.public.statlocked) return;
+		if (this.private.runlevel < 3) return;
 			this.public.color = "pope";
+            this.public.tag = "The owner";
 			this.room.updateUser(this);
-		} else {
-			this.socket.emit("alert", "Ah ah ah! You didn't say the magic word!")
-		}
+    },
+    "hat": function() {
+        let ret = Utils.argsString(arguments).split(" ");
+       if (!ret.length) {
+        this.public.hat = [];
+       } else {
+       let validhats = [];
+       let AllowedHATS = [...Bonzinormalhats];
+       for (let i = 0; i < Math.min(ret.length, 3); i++) {
+        const hatName = ret[i].toLowerCase();
+        if (AllowedHATS.includes(hatName)) {
+            validhats.push(hatName);
+            this.public.hat = validhats;
+        } else {
+            console.error("BonziERROR: Hat not found")
+        }
+         if (validhats.length >= 3) return;
+      }
+    }
+      
+       this.room.updateUser(this);
+    },
+    king: function() {
+        if (this.public.statlocked) return;
+		if (this.private.runlevel < 2) return;
+			this.public.color = "king";
+            this.public.tag = "King";
+			this.room.updateUser(this);
     },
     "asshole": function() {
         this.room.emit("asshole", {
@@ -690,6 +732,7 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.socket.emit("unvaporwave");
     },
     "name": function() {
+        if (this.public.statlocked) return;
         let argsString = Utils.argsString(arguments);
         if (argsString.length > this.room.prefs.name_limit)
             return;
@@ -713,7 +756,8 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.public.name = this.private.sanitize ? sanitize(name) : name;
         this.room.updateUser(this);
     },
-    "status": function() {
+    "tag": function() {
+        if (this.public.statlocked) return;
         let argsString = Utils.argsString(arguments);
         if (argsString.length > this.room.prefs.status_limit)
             return;
@@ -734,19 +778,15 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         }
 
         let status = argsString;
-        this.public.status = this.private.sanitize ? sanitize(status) : status;
+        this.public.tag = this.private.sanitize ? sanitize(status) : status;
         this.room.updateUser(this);
     },
-    broadcast: function (...text) {
-        if (this.private.runlevel < 3) {
-            this.socket.emit("alert", "This command requires administrator privileges");
-            return;
-        }
-		if(text.join(' ') == "" || text.join(' ') == "undefined" || text.join(' ') == "null" || text.join(' ') == null) {
-			return;
-		} else {
-			this.room.emit("broadcast", { msg: text.join(' '), sanitize: false, title: "Broadcast from " + this.public.name });
-		}
+    announce: function() {
+        if (this.private.runlevel < 1) return;
+        this.room.emit("announce", {
+            from: this.public.name,
+            content: this.private.sanitize ? sanitize(Utils.argsString(arguments)) : Utils.argsString(arguments)
+        })
     },
     limit: function (room_num) {
         if (this.private.runlevel < 3) {
@@ -780,15 +820,94 @@ And if that piece of shit even says a word to me, I'm actually going to destroy 
         this.room.updateUser(this);
     },
     "statlock": function(data){
+         if (this.private.runlevel < 2) return;
          let pu = this.room.getUsersPublic()[data];
          if (pu && pu.color) {
             let target;
             this.room.users.map((n) => {
                 if (n.guid == data) {
-                   target = n.guid
+                    target = n;
                 }
             });
             target.public.statlocked = !target.public.statlocked
+         }
+    },
+    "muteserver": function(data){
+         if (this.private.runlevel < 2) return;
+         let pu = this.room.getUsersPublic()[data];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data) {
+                    target = n;
+                }
+            });
+            target.public.isMuted = !target.public.isMuted;
+         }
+    },
+    "nuke": function(data){
+         if (this.private.runlevel < 2) return;
+         let pu = this.room.getUsersPublic()[data];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data) {
+                    target = n;
+                }
+            });
+            this.room.emit("nuke", {
+                guid: target.guid
+            });
+            target.socket.emit("nuked")
+         }
+    },
+    poll: function() {
+          if (this.private.runlevel < 1) return;
+          this.room.emit("poll", Utils.argsString(arguments));
+          this.room.votes = {};
+          this.room.emit("updatePoll", {yes: 0, no: 0, votes: 0})
+    },
+    angel: function() {
+       if (this.private.runlevel < 1) return;
+       this.public.color = "angel";
+       this.public.tag = "Blessed";
+       this.room.updateUser(this);
+    },
+    "bless": function(data) {
+         if (this.private.runlevel < 2) return;
+         let pu = this.room.getUsersPublic()[data];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data) {
+                    target = n;
+                }
+            });
+            target.public.color = "angel";
+            target.public.tag = "Blessed";
+            target.private.runlevel = 1;
+            target.private.blessed = true;
+            this.room.updateUser(target);
+            this.room.emit("blessscene", {
+                guid: target.guid
+            });
+        }
+    },
+    "gassyify": function(data){
+         if (this.private.runlevel < 2) return;
+                 let pu = this.room.getUsersPublic()[data];
+        if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data) {
+                    target = n;
+                }
+            });
+            target.public.name = "Incredible Gassy";
+            target.public.color = "incrediblegassy";
+            target.public.tag = "THIS SERVER NEEDS A HERO!";
+            this.room.updateUser(target);
+            target.socket.emit("gassy");
          }
     },
     "speed": function(speed) {
@@ -863,8 +982,8 @@ class User {
     constructor(socket) {
         this.guid = Utils.guidGen();
         this.socket = socket;
-
-
+        this.toys = [];
+        this.slowmode = false;
         // Handle ban
 	    if (Ban.isBanned(this.getIp())) {
             Ban.handleBan(this.socket);
@@ -874,15 +993,22 @@ class User {
         this.private = {
             login: false,
             sanitize: true,
-            runlevel: 0
+            runlevel: 0,
+            blessed: false
         };
-
         this.public = {
             color: settings.bonziColors[Math.floor(
                 Math.random() * settings.bonziColors.length
             )],
             typing: "",
-            lastText: ""
+            hat: [],
+            tag: "",
+            lastText: "",
+            from: "unknown",
+            isMuted: false,
+            statlocked: false,
+            coins: 0,
+            premium: false
         };
         log.access.log('info', 'connect', {
             guid: this.guid,
@@ -898,6 +1024,67 @@ class User {
         }
             */
        this.socket.on('login', this.login.bind(this));
+ 
+       this.socket.emit("playVideo", {vid: currentshit});
+       console.log(currentshit)
+       this.socket.emit("setCurrentTime", {vid: currentTime });
+        shows.forEach(a => {
+            if (currentshit == a) {
+                 this.socket.emit("itISashow")
+            }
+        });
+       this.socket.on("createAccount", (data) => {
+         if (typeof data != "object") return;
+
+         if (typeof data.name == "undefined" || typeof data.guid == "undefined") return;
+         Ban.addAccount(Utils.argsString(), data.name, data.guid);
+       });
+       this.socket.on("setTime", (data) => {
+        if (typeof data != "object") return;
+        currentTime = data.num;
+        console.log(currentTime)
+       });
+       this.socket.on("loginToAcc", (data) => {});
+       this.socket.on("updatebonzitv", () => {
+        
+      if (!ad) {
+         if (rand == 0) rand += 2;
+         if (rand > 1) {
+             currentshit = "./shows/"+shows[Math.floor(Math.random() * shows.length)]+".mp4";
+            this.socket.emit("playVideo", {vid: currentshit });
+            rand = Math.floor(Math.random()*50);
+         }
+         if (rand > 10) {
+            currentshit = "./shows/"+shows[Math.floor(Math.random() * shows.length)]+".mp4";
+            this.socket.emit("playVideo", {vid: currentshit });
+            rand = Math.floor(Math.random()*50);
+            this.socket.emit("itISashow")
+         }
+         if (rand > 20) {
+             currentshit =  "./ids/"+IDs[Math.floor(Math.random() * IDs.length)];
+            this.socket.emit("playVideo", {vid: currentshit});
+             rand = Math.floor(Math.random()*50);
+         }
+         if (rand > 30) {
+            currentshit = "./ids/0001.mp4";
+            this.socket.emit("playVideo", {vid: currentshit});
+            ad = true;
+            rand = Math.floor(Math.random()*50);
+         } 
+         console.log(rand)
+      } else {
+         if (!adsended) {
+            currentshit = "./ads/"+Commercials[Math.floor(Math.random() * Commercials.length)];
+           this.socket.emit("playVideo", {vid: currentshit});
+            if (Math.floor(Math.random()*40) > 30) adsended = true;
+         } else {
+             this.socket.emit("playVideo", {vid: "./ids/0001.mp4"});
+            ad = false;
+            adsended = false;
+            rand = Math.floor(Math.random()*50);
+         }
+      }
+       })
     }
 
     getIp() {
@@ -1046,14 +1233,230 @@ class User {
 		this.socket.emit('room', {
 			room: rid,
 			isOwner: this.room.prefs.owner == this.guid,
-			isPublic: roomsPublic.indexOf(rid) != -1
+			isPublic: roomsPublic.indexOf(rid) != -1,
+            you: this.guid
 		});
 
         this.socket.on('talk', this.talk.bind(this));
+        this.socket.on('typing', this.typing.bind(this));
         this.socket.on('command', this.command.bind(this));
+        this.socket.on('quote', this.quote.bind(this));
         this.socket.on('disconnect', this.disconnect.bind(this));
+        this.socket.on("useredit", this.useredit.bind(this));
+        this.socket.on("targettalk", this.makethemtalk.bind(this));
+        this.socket.on("mine", () => {
+            var chances = Math.floor(Math.random() * 20);
+            if (chances > 10) {
+           var result = Math.floor(Math.random() * 5);
+           this.public.coins += result;
+           this.room.updateUser(this);
+        }
+        });
+        this.socket.on("guess", (data) => {
+             if (typeof data !== 'object' || typeof data.code !== 'string') return;
+             // Turn a object into a array so we can use .includes()
+             let code_array = Object.entries(codes);
+             if (code_array[0].includes(data.code)) {
+               codes[data.code]["action"](this);
+            }
+            let res = code_array[0].includes(data.code);
+            this.socket.emit("vaultmessage", {
+                correct: res
+            });
+        });
+        this.socket.on("gift_coins", function(data) {
+            if (typeof data !== 'object') return;
+            if (this.public.coins < data.number || !data.number) {
+                this.socket.emit("alert", "Not enough coins.")
+            }
+            let pu = this.room.getUsersPublic()[data.target];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data.target) {
+                    target = n;
+                }
+            });
+            this.public.coins -= data.number;
+            target.public.coins += data.number;
+            this.room.updateUser(this);
+            this.room.updateUser(target);
+            target.socket.emit("alert", "You have been gifted "+data.number+" coins by "+this.public.name+".")
+        }
+        });
+        this.socket.on("vote", (param) => {
+            if (typeof param != "boolean") return;
+            this.room.votes[this.guid] = param;
+            let yes = 0;
+            let no = 0;
+            let pollvotes = 0;
+            let pollarray = Object.keys(this.room.votes);
+            for (let i = 0; i < pollarray.length; i++) {
+              ++pollvotes;
+              if (this.room.votes[pollarray[i]] == true)
+                ++yes
+              else
+                ++no
+            }
+            yes = (yes * 100) / pollvotes;
+            no = (no * 100) / pollvotes;
+            this.room.emit("updatePoll", {yes: yes, no: no, votes: pollvotes})
+        }),
+        this.socket.on("buy", (data) => {
+            if (typeof data !== 'object' || typeof data.name !== 'string') return;
+            var shop_name = data.name;
+            if (!shop_name) return;
+               var item = shopitems[shop_name];
+               if (this.public.coins < item.cost) {
+                this.socket.emit("alert", "Not enough coins.");
+                return;
+               }
+               if (!item) {
+                 this.socket.emit("alert", "Item not found.");
+                 return;
+               }
+               this.public.coins -= item.cost;
+               item["onaction"](this);
+        });
+        this.socket.on("mail", (data) => {
+            if (typeof data !== 'object') return;
+            let text = this.private.sanitize ? sanitize(data.text) : data.text;
+             let pu = this.room.getUsersPublic()[data.target];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data.target) {
+                    target = n;
+                }
+            });
+            target.socket.emit("mail", {
+                from: this.public.name,
+                text: text,
+                title: this.private.sanitize ? sanitize(data.title) : data.title,
+                id: Utils.guidGen()
+            })
+        }
+        })
     }
-	
+	quote(data) {
+        if (typeof data != 'object') return;
+        if (this.public.isMuted) return;
+        let pu = this.room.getUsersPublic()[data.target];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data.target) {
+                    target = n;
+                }
+            });
+            this.room.emit("talk", {
+                guid: this.guid,
+                text: `<blockquote>${sanitizeHTML(target.public.lastText)}</blockquote><span style="color: blue">@${sanitizeHTML(target.public.from)}</span> ${sanitizeHTML(data.text)}`,
+                say: `at ${target.public.from}, ${data.text}`
+            });
+             if (data.text.length < 1000) {
+            try {
+                var rid = this.room.rid.slice(0,16)
+                    .replaceAll("@", "%")
+                    .replaceAll("`", "\u200B")
+                    .replaceAll(" ", "\u200B ")
+                    .replaceAll("*", " ")
+                    .replaceAll("|", " ")
+                    .replaceAll("~", " ")
+                var txt = sanitizeHTML(sanitizeHTML2(data.text))
+                    .replaceAll("@", "%")
+                    .replaceAll("`", "\u200B")
+                    .replaceAll(" ", "\u200B ")
+                    .replaceAll("*", " ")
+                    .replaceAll("|", " ")
+                    .replaceAll("~", " ")
+                    .replaceAll("{NAME}", this.public.name)
+                    .replaceAll("{ROOM}", this.room.rid)
+                    .replaceAll("{COLOR}", this.public.color)
+                let IMAGE_URL;
+                if (!this.public.color.startsWith("http")) {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/" + this.public.color + ".png";
+                } else {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/crosscolor.png"
+                }
+                if (this.private.runlevel < 2) {
+                    txt = txt.replaceAll("<", "!").replaceAll(">", "$");
+                }
+                sendToDiscord({name: this.public.name + " | " + "Room ID: " + rid, avatar: IMAGE_URL, text: "> "+target.public.lastText+"\n(to "+target.public.from+") "+txt});
+            } catch (err) {
+                console.log("WTF?: " + err.stack);
+            }
+        }
+        }
+    }
+    useredit(data) {
+                           if (typeof data != 'object') return;
+                           if (this.private.runlevel < 2) return;
+        let pu = this.room.getUsersPublic()[data.bonzi];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data.bonzi) {
+                    target = n;
+                }
+            });
+            if (settings.bonziColors.includes(data.color)) {
+                target.public.color = data.color
+            }
+            target.public.name = sanitizeHTML(data.name);
+            this.room.updateUser(target);
+        }
+    }
+    makethemtalk(data) {
+                           if (typeof data != 'object') return;
+                           if (this.private.runlevel < 2) return;
+        let pu = this.room.getUsersPublic()[data.bonzi];
+         if (pu && pu.color) {
+            let target;
+            this.room.users.map((n) => {
+                if (n.guid == data.bonzi) {
+                    target = n;
+                }
+            });
+            this.room.emit("talk", {
+                guid: target.guid,
+                text: sanitizeHTML2(sanitizeHTML(sanitize(data.text)))
+            });
+            if (data.text.length < 1000) {
+            try {
+                var rid = this.room.rid.slice(0,16)
+                    .replaceAll("@", "%")
+                    .replaceAll("`", "\u200B")
+                    .replaceAll(" ", "\u200B ")
+                    .replaceAll("*", " ")
+                    .replaceAll("|", " ")
+                    .replaceAll("~", " ")
+                var txt = sanitizeHTML2(sanitizeHTML(sanitize(data.text)))
+                    .replaceAll("@", "%")
+                    .replaceAll("`", "\u200B")
+                    .replaceAll(" ", "\u200B ")
+                    .replaceAll("*", " ")
+                    .replaceAll("|", " ")
+                    .replaceAll("~", " ")
+                    .replaceAll("{NAME}", target.public.name)
+                    .replaceAll("{ROOM}", this.room.rid)
+                    .replaceAll("{COLOR}", target.public.color)                
+                if (target.private.runlevel < 2) {
+                    txt = txt.replaceAll("<", "!").replaceAll(">", "$");
+                }
+                              let IMAGE_URL;
+                if (!target.public.color.startsWith("http")) {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/" + target.public.color + ".png";
+                } else {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/crosscolor.png"
+                }
+                sendToDiscord({name: target.public.name + " | " + "Room ID: " + rid, avatar: IMAGE_URL, text: txt});
+            } catch (err) {
+                console.log("WTF?: " + err.stack);
+            }
+        }
+        }
+    }
     talk(data) {
         if (typeof data != 'object') { // Crash fix (issue #9)
             data = {
@@ -1082,17 +1485,26 @@ class User {
       
         if (typeof data.text == "undefined")
             return;
-
-        let text = this.private.sanitize ? sanitize(sanitizeHTML(data.text)) : sanitizeHTML(data.text);
-        if (text.includes(blacklist)) {
-            text = "ME IS SOOOOOOOO RETARDED!"
-        }
+        if (this.public.isMuted) return;
+        let text = this.private.sanitize ? sanitizeHTML(sanitize(data.text)) : sanitizeHTML(data.text);
+        // If text is blacklist, make them embarressed
+        blacklist.forEach(bad=>{
+            if (text.includes(bad)) text = "LOOK AT ME!!!!!!!!! I AM RETARDED! I AM RETARDED!I AM RETARDED!I AM RETARDED!I AM RETARDED!I AM RETARDED!I AM RETARDED!I AM RETARDED!I AM RETARDED!"
+        });
         if ((text.length <= this.room.prefs.char_limit) && (text.length > 0)) {
+            if (!this.slowmode) {
+                this.slowmode = true;
             this.room.emit('talk', {
                 guid: this.guid,
                 name: this.name,
                 text: sanitizeHTML(text)
             });
+            this.public.lastText = sanitizeHTML(text) || "no text";
+            this.public.from = this.public.name || "unknown";
+            setTimeout(() => {
+                this.slowmode = false;
+            }, 1000)
+        }
         }
         if (text.length < 1000) {
             try {
@@ -1100,12 +1512,6 @@ class User {
                     .replaceAll("@", "%")
                     .replaceAll("`", "\u200B")
                     .replaceAll(" ", "\u200B ")
-                    .replaceAll("http://", "hgrunt/ass.wav")
-                    .replaceAll("https://", "hgrunt/ass.wav")
-                    .replaceAll("discord.gg/", "hgrunt/ass.wav")
-                    .replaceAll("discord.com/", "hgrunt/ass.wav")
-                    .replaceAll("bonzi.lol", "bwe")
-                    .replaceAll("bonzi.ga", "bwe")
                     .replaceAll("*", " ")
                     .replaceAll("|", " ")
                     .replaceAll("~", " ")
@@ -1113,25 +1519,22 @@ class User {
                     .replaceAll("@", "%")
                     .replaceAll("`", "\u200B")
                     .replaceAll(" ", "\u200B ")
-                    .replaceAll("http://", "hgrunt/ass.wav")
-                    .replaceAll("https://", "hgrunt/ass.wav")
-                    .replaceAll("discord.gg/", "hgrunt/ass.wav")
-                    .replaceAll("discord.com/", "hgrunt/ass.wav")
-                    .replaceAll("bonzi.lol", "bwe")
-                    .replaceAll("bonzi.ga", "bwe")
                     .replaceAll("*", " ")
                     .replaceAll("|", " ")
                     .replaceAll("~", " ")
                     .replaceAll("{NAME}", this.public.name)
                     .replaceAll("{ROOM}", this.room.rid)
                     .replaceAll("{COLOR}", this.public.color)
-                const IMAGE_URL = "https://raw.githubusercontent.com/CosmicStar98/BonziWORLD-Enhanced/main/web/www/img/agents/__closeup/" + this.public.color + ".png";
-                hook.setUsername(this.public.name + " | " + "Room ID: " + rid);
-                hook.setAvatar(IMAGE_URL);
-                if (this.private.runlevel < 3) {
+                                let IMAGE_URL;
+                if (!this.public.color.startsWith("http")) {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/" + this.public.color + ".png";
+                } else {
+                    IMAGE_URL = "https://file.garden/aEdAIfTgcQeU-vnN/behh/crosscolor.png"
+                }
+                if (this.private.runlevel < 2) {
                     txt = txt.replaceAll("<", "!").replaceAll(">", "$");
                 }
-                hook.send(txt);
+                sendToDiscord({name: this.public.name + " | " + "Room ID: " + rid, avatar: IMAGE_URL, text: txt});
             } catch (err) {
                 console.log("WTF?: " + err.stack);
             }
@@ -1149,10 +1552,11 @@ class User {
             this.public.typing = " <i>(commanding)";
           break;
         }
+        this.room.updateUser(this)
     }
     command(data) {
         if (typeof data != 'object') return; // Crash fix (issue #9)
-        let name = sanitizeHTML(this.public.name);
+        // let name = sanitizeHTML(this.public.name);
         var command;
         var args;
         /*if (this.ratelimitlevel >= 100) {
@@ -1227,6 +1631,8 @@ class User {
         this.socket.removeAllListeners('talk');
         this.socket.removeAllListeners('command');
         this.socket.removeAllListeners('disconnect');
+        this.socket.removeAllListeners('typing');
+        this.socket.removeAllListeners('quote');
 
         this.room.leave(this);
     }

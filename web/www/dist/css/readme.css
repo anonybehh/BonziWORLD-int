@@ -358,6 +358,129 @@ audio::-webkit-media-controls-time-remaining-display {
 .tr:last-of-type td:first-child {
     box-shadow: inset 1px -1px 0 #fff;
 }
+
+gay-spoiler {
+    background-color: darkslategrey;
+    border-radius: 3px;
+    color: transparent;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s;
+    cursor: pointer;
+}
+[hidden] {
+    display: none !important;
+}
+gay-spoiler:hover {
+    background-color: #777;
+}
+
+gay-spoiler.reveal {
+    background-color: #5555;
+    color: black;
+    user-select: all;
+    cursor: auto;
+}
+
+gay-spoiler:not(.reveal) gay-rainbow {
+    background: none;
+}
+
+gay-rainbow gay-spoiler:not(.reveal) {
+    background-color: red;
+    background-size: 500px;
+    color: transparent;
+     animation: rainbowbg 2s linear infinite;
+}
+
+gay-rainbow {
+    background-size: 500px;
+    background-clip: text;
+    color: red;
+    animation: rainbow 2s linear infinite;
+}
+
+gay-code {
+    border: 1px solid #bbb;
+    background-color: #ddd;
+    border-radius: 4px;
+    font: monospace;
+    padding: 0 0.2em;
+}
+
+gay-rainbow gay-code {
+    background-color: red;
+    background-size: 500px;
+    animation: rainbowbg 2s linear infinite;
+    border-color: #0004;
+    color: black;
+}
+@keyframes rainbowbg {
+                                            0% {
+                                                background-color: red
+                                            }
+
+                                            14% {
+                                                background-color: orange
+                                            }
+
+                                            28% {
+                                                background-color: yellow
+                                            }
+
+                                            42% {
+                                                background-color: lime
+                                            }
+
+                                            56% {
+                                                background-color: cyan
+                                            }
+
+                                            70% {
+                                                background-color: blue
+                                            }
+
+                                            84% {
+                                                background-color: #FF00FF
+                                            }
+
+                                            100% {
+                                                background-color: red
+                                            }
+}
+
+@keyframes rainbow {
+                                            0% {
+                                                color: red
+                                            }
+
+                                            14% {
+                                                color: orange
+                                            }
+
+                                            28% {
+                                                color: yellow
+                                            }
+
+                                            42% {
+                                                color: lime
+                                            }
+
+                                            56% {
+                                                color: cyan
+                                            }
+
+                                            70% {
+                                                color: blue
+                                            }
+
+                                            84% {
+                                                color: #FF00FF
+                                            }
+
+                                            100% {
+                                                color: red
+                                            }
+}
 .tr:last-of-type td:last-child {
     box-shadow: inset -1px -1px 0 #fff;
 }

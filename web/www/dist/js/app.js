@@ -7,23 +7,47 @@
 
 
 
+let mails = {};
 let typingTimeout;
 let typing = false;
-let runlevel;
+let runlevel = 0;
 let autosave = true;
 var useSapi5 = false;
-window.gain = 1;
 var usersAmt = 0;
+window.gain = 1;
 var enable_skid_protect = false;
 var LoggedIn = false;
 var Room_ID = "";
 var Bonzi_Name = "";
+let kingmode = "";
+let godmode = "";
 var Bonzi_Status = "";
-let lastUser = "";
+let me = "";
+
+const NORTH = 0;
+const SOUTH = 1;
+const EAST = 0;
+const WEST = 1;
+
+let correctmessage = ["How the fuc- *sighs* Fine, you win.", "DEJA VUUUUUUUUUUUUUUUUUU", "Oh my gemmist!", "1 2 3 4 5 [forbbnin]"];
+let incorrectmessage = ["4 PEPES GEGGING AT YOU", "FAILED ALOT? GEG! GEG! GEEEEEEEEEEEEG!", "failed award", "YOU CAN'T GET THE CODE? GEEEEEEEEEEEEEEEEEEEG!"]
 
 const { entries, values, keys } = Object;
 const { isArray } = Array;
-const { seedrandom, random, floor } = Math;
+const { random, floor } = Math;
+
+let emotes = [
+    { name: "swag", action:[{ type: "anim", anim: "cool_fwd", ticks: 30}] },
+    { name: "sad", action:[{ type: "anim", anim: "sad_fwd", ticks: 30}] },
+    {name:"clap",action:[{type:"anim",anim:"clap_fwd",ticks:30},{type:"idle"}]},
+    {name:"beat",action:[{type:"anim",anim:"beat_fwd", ticks:20},{type:"idle"}]},
+    {name:"bow",action:[{type:"anim",anim:"bow_fwd", ticks:30},{type:"idle"}]},
+    {name:"think",action:[{type:"anim",anim:"think_fwd", ticks:30},{type:"idle"}]},
+    {name:"smile",action:[{type:"anim",anim:"smile_fwd", ticks:30},{type:"idle"}]},
+]
+
+let quote = null;
+let lastUser = "";
 
 // http://gskinner.com/labs/Orcastra/js/Main.js
 function max (array) {
@@ -72,12 +96,7 @@ $(document).ready(function () {
     });
 });
 
-function actuallyCreateAccount() {
-    return $("#wiz_name").val().match(/Seamus/gi) || $("#wiz_name").val().match(/Cosmic/gi) ? ($("#page_irregularity2").show(), void socket.disconnect(), console.error("BonziWORLD will not operate when pretending to become an admin nor will it operate when impersonating an admin.\nPlease read the rules for more information.")) : $("#wiz_guid").val().match(/Seamus/gi) || $("#wiz_guid").val().match(/Cosmic/gi) ? ($("#page_irregularity2").show(), void socket.disconnect(), console.error("BonziWORLD will not operate when pretending to become an admin nor will it operate when impersonating an admin.\nPlease read the rules for more information.")) : (socket.emit("createAccount", {
-        name: $("#wiz_name").val(),
-        guid: $("#wiz_guid").val()
-    }), $("#page_accountWizard").hide(), void alert("Successfully registered! Please reload for the special features to take effect..."), console.info("Successfully registered! Please reload for the special features to take effect..."))
-}
+
 
 function createAccount() {
     $("#page_accountWizard").show()
@@ -90,7 +109,9 @@ function hideaboutme() {
 function copyBonziID(BonziID) {
     return "https:" !== location.protocol ? (void alert("This function does not work on insecure mode.\nPlease switch to HTTPS."), console.error("This function does not work on insecure mode.\nPlease switch to HTTPS.")) : void navigator.clipboard.writeText(BonziID)
 }
-
+function emojify(txt) {
+	return txt.replaceAll(/:(bonzi|evil|pink|earth|sad|clown|swag):/g, "<img class=no_selection src=img/icons/emoji/$1.png draggable=false>")
+}
 
 const savedDefault = {
 	blockedNames: [],
@@ -189,7 +210,8 @@ let rules = {
     "$r$": "gay-rainbow",
     "||": "gay-spoiler",
     "%%": "marquee",
-}
+    "$glow$": "gay-glow"
+};
 function sanitize(text) {
     return text
         .replaceAll("&", "&amp;")
@@ -201,10 +223,164 @@ function sanitize(text) {
 function markdownToSpeech(say, french) {
     return say
         .replace(/\|\|.+?(\|\||$)/g, french ? "divulgacher" : "spoiler")
-        .replace(/\^\^|\$r\$|\*\*|--|~~|__|\\n|%%/g, "");
+        .replace(/\^\^|\$r\$|\*\*|--|~~|__|\\n|%%|\$glow\$|/g, "");
+}
+function updateCoins() {
+    $("#coin_counter").text(bonzis[me].userPublic.coins);
+}
+let desktop_icon = document.querySelector("#coiner_menu");
+let desktop_icon2 = document.querySelector("#bonzi_shop");
+   desktop_icon.onclick = () => {
+    $("#coin_menu").show();
+    $("#coin_counter").text(bonzis[me].userPublic.coins);
+    setInterval(updateCoins, 1e3 * 30)
+};
+function vaultPopup() {
+    let dialog = new Dialog({
+        title: "THE VAULT",
+        class: "flex_window no_padding_window",
+        x: 10,
+        y: 10,
+        width: 700,
+        height: 500,
+        html: `
+            <div class="vault-body">
+                <audio autoplay src="/vault.mp3" loop hidden></audio>
+                <div class="vault-message">Maybe I should've hidden this room better...</div>
+                <input class="vault-input">
+                <div class="vault-keeper-container">
+                    <div class="vault-keeper">
+                        <img src="/img/misc/sparkybuddy.webp">
+                    </div>
+                </div>
+            </div>
+        `,
+    });
+    let element = dialog.element;
+    let input = element.querySelector(".vault-input");
+    let button = element.querySelector(".vault-keeper");
+    let tag = null;
+    button.onclick = async () => {
+        let guess = input.value;
+        input.value = "";
+        socket.on("vaultmessage", function(a) {
+            for (let label of document.getElementsByClassName("vault-message")) {
+            if (a.correct) {
+                label.innerHTML = `${correctmessage[Math.floor(Math.random()*correctmessage.length)]}`
+            } else {
+                label.innerHTML = `${incorrectmessage[Math.floor(Math.random()*incorrectmessage.length)]}`
+            }
+          }
+        });
+       socket.emit("guess", {
+          code: guess
+       });
+    };
+    input.onkeydown = (e) => {
+        if (e.key === "Enter") button.onclick();
+    };
+}
+
+start_menu_vault.onclick = () => {
+    vaultPopup();
+    start_menu.hidden = true;
+};
+
+desktop_icon2.onclick = () => {
+    let dialog = new Dialog({
+        title: "Malwaresoft Store",
+        resizable: true,
+        html: `
+        <style>
+        menu {
+  list-style-type: none;
+  display: flex;
+    padding: 5px;
+  margin-bottom: 0;
+  gap: 1em;
+}
+
+menu > li {
+  padding: 5px;
+  background-color: #6f00ee;
+  color: white;
+  width: 50%
+}
+  menu > li:hover {
+      background-color: #4c0999;
+  }
+  page {
+    padding: 10px
+  }
+    .shop_item:hover {
+    background-color: #d8d8d8;
+    }
+    .shop_item {
+    padding: 10px;
+    }
+    .king {
+    background-image: url("./img/hat/high.webp");
+    height: 160px;
+    width: 200px;
+    }
+
+        </style>
+        <audio src="./music/shop.mp3" autoplay loop></audio>
+        <menu><li class="about">About</li><li class="dollars">Coins: ${usersPublic[me].coins}</li></menu>
+        <page>
+        <div class="shop_item" id="switch">
+            <img src="./img/hat/switch.webp"><br>
+            Nintendo Switch<br>Price: <b>200</b>
+        </div>
+        <hr>
+        <div class="shop_item" id="king">
+            <div class="king"></div><br>
+            Getting High<br>Price: <b>800</b>
+        </div>
+        </page>
+        `,
+        y: 100,
+        x: 100,
+        width: 700,
+        height: 500
+    });
+    let dialogElement = dialog.element;
+    dialogElement.querySelector("#switch").onclick = () => {
+        socket.emit("buy", {name: "nintendoswitch"})
+    }
+    dialogElement.querySelector("#king").onclick = () => {
+        socket.emit("buy", {name: "king"})
+    }
+    dialogElement.querySelector(".about").onclick = () => {
+        let dialog = new Dialog({
+                title: "BonziWORLD Info",
+                html: `
+                <div style="padding: 10px;">
+                 Malwaresoft Store<br><br>
+                  Version 1.0 INDEV (bwbuild 1024)<br><br>
+                  (c) Copyright IdealBEHH Inc. 2026. All rights reserved.<br><br>
+                  This app is licensed under the IdealLICENSE terms to:<br><br>
+                  ${markup(usersPublic[me].name)}
+                  <br><br>
+                  <button class="window_button">OK</button>
+                  </div>
+                `,
+                x: 50,
+                y: 50,
+                width: 500,
+                height: 500
+              });
+              let element = dialog.element;
+              element.querySelector('.window_button').onclick = () => {
+                element.remove()
+              }
+    }
+}
+function hideUI() {
+    $("#top_bar").hide();
+    $("#sub_top_bar").hide();
 }
 function markup(text) {
-    text = sanitize(text);
     text = text
         .replace(/(^|\\n)(&gt;.*?)($|\\n)/g, "$1<span class=\"greentext\">$2</span>$3")
         .replaceAll("\\n", "<br>");
@@ -223,23 +399,28 @@ function markup(text) {
         .replace(/(https?:\/\/[^\s<>"']+)/g, "<a target=\"_blank\" href=\"$1\">$1</a>");
     return text;
 }
-
 function nmarkup(text) {
     while (text.includes("^^") || text.includes("||") || text.includes("\\n") || text.includes("%%")) {
         text = text.replaceAll("^^", "").replaceAll("||", "").replaceAll("\\n", "").replaceAll("%%", "");
     }
     return markup(text);
 }
-
+let id8 = "";
 function bonzilog(id, name, html, color, text, single, msgid) {
     // hacky
     // remind me to rewrite this as this is the biggest peice of dogshit
     let icon = "";
     let scrolled = chat_log_content.scrollHeight - chat_log_content.clientHeight - chat_log_content.scrollTop <= 20;
+    let pfp;
+    if (color.startsWith("http")) {
+        pfp = "crosscolor"
+    } else {
+        pfp = color.split(" ")
+    }
     if (color) {
         let [baseColor, ...hats] = color.split(" ");
         icon = `<div class="log_icon">
-            <img class="color" src="img/pfp/${baseColor}.png">
+            <img class="color" src="img/pfp/${pfp}.png">
             ${hats.map(hat => `<img class="hat" src="img/pfp/${hat}.webp">`).join(" ")
             }
         </div>`;
@@ -270,6 +451,13 @@ function bonzilog(id, name, html, color, text, single, msgid) {
                 </div>
             </div>`);
     }
+    chat_log_content.lastChild.querySelector(".reply").onclick = () => {
+         quote = true;
+         id8 = id;
+        talkcard.innerHTML = `Replying to ${nmarkup(name)}`;
+        chat_message.focus();
+        talkcard.hidden = false;
+    };
     if (scrolled) {
         chat_log_content.scrollTop = chat_log_content.scrollHeight;
     }
@@ -280,13 +468,38 @@ let dragged = null;
 let dragX = 0;
 let dragY = 0;
 let chatLogDragged = false;
+let mailDrag = false;
+
+let resizing = null;
+let resizeStartX = 0;
+let resizeStartY = 0;
+let resizeStartWidth = 0;
+let resizeStartHeight = 0;
+let resizeStartLeft = 0;
+let resizeStartTop = 0;
+
 class Dialog {
+    x;
+    y;
+    width;
+    height;
+    minWidth;
+    minHeight;
+    onclose;
+    element;
+    bodyElement;
+    closeElement;
+    headerElement;
+    
     constructor(opt = {}) {
         if (opt.title == null) opt.title = "Window";
         opt.width = opt.width || 400;
-        opt.height = opt.height || 300;
         this.x = opt.x || 0;
         this.y = opt.y || 0;
+        this.width = opt.width;
+        this.height = opt.height;
+        this.minWidth = opt.minWidth || 100;
+        this.minHeight = opt.minHeight || 50;
         this.onclose = opt.onclose || (() => {});
         this.element = document.createElement("div");
         if (opt.class) this.element.className = opt.class;
@@ -294,38 +507,146 @@ class Dialog {
         this.element.innerHTML = `
         <div class="window_header">
         ${sanitize(opt.title)}
-        <div class="window_close"></div>
+        ${ opt.maximize !== false ? `<div class="window_maximize"></div>` : "" /* Erik, why didn't you add this into bonzi.gay? */} 
+        <div class="window_close"${ opt.maximize !== false ? `` : `style="margin-left: auto"`}></div>
         </div>
         <div class="window_body">
-        <div class="window_content">
+        <div class="window_content${ opt.bodyClass ? ` ${opt.bodyClass}` : ""}">
         </div>
         </div>
+        </div>
+        ${ opt.resizable !== false ? `
+            <div class="resize_nw"></div>
+            <div class="resize_ne"></div>
+            <div class="resize_sw"></div>
+            <div class="resize_se"></div>
+            <div class="resize_n"></div>
+            <div class="resize_w"></div>
+            <div class="resize_s"></div>
+            <div class="resize_e"></div>
+        ` : ""}
         `;
         this.move(this.x, this.y);
+        this.maximized = false;
+        this.closeElement = this.element.querySelector(".window_close");
+        this.MaximizeElement = this.element.querySelector(".window_maximize");
+        this.headerElement = this.element.querySelector(".window_header");
+        this.bodyElement = this.element.querySelector(".window_content");
         this.element.style.position = "absolute";
         this.element.style.zIndex = lastZ++ + 9999;
-        this.element.querySelector(".window_header").onpointerdown = (e) => {
+        this.headerElement.onpointerdown = (e) => {
             dragged = this;
             dragX = e.pageX - this.x;
             dragY = e.pageY - this.y;
         };
-        this.element.querySelector(".window_close").onclick = () => {
+        this.closeElement.onclick = () => {
             this.element.remove();
             this.onclose();
         };
+        this.MaximizeElement.onclick = () => {
+            this.maximized != this.maximized;
+            this.onmaximize()
+        };
+        this.element.onpointerdown = () => {
+            this.focus()
+        };
         this.element.style.width = `${opt.width}px`;
-        this.element.style.height = `${opt.height}px`;
-        this.element.querySelector(".window_content").innerHTML = opt.html;
+        if(opt.height) this.element.style.height = `${opt.height}px`;
+        this.bodyElement.innerHTML = opt.html ?? "";
+        if (opt.resizable !== false) {
+            const handles = ["nw", "ne", "sw", "se", "n", "w", "s", "e"];
+            for (let handle of handles) {
+                let el = this.element.querySelector(`.resize_${handle}`);
+                el.onpointerdown = (e) => {
+                    resizing = { dialog: this, handle };
+                    resizeStartX = e.pageX;
+                    resizeStartY = e.pageY;
+                    resizeStartWidth = this.width;
+                    resizeStartHeight = this.height;
+                    resizeStartLeft = this.x;
+                    resizeStartTop = this.y;
+                };
+            }
+        }
         content.appendChild(this.element);
+        if (!opt.height) {
+            let height = this.element.getBoundingClientRect().height;
+            this.height = height;
+            this.element.style.height = `${this.height}px`;
+        }
+        if (opt.center) {
+            this.move(window.innerWidth / 2 - this.width / 2, window.innerHeight / 2 - this.height / 2);
+        }
     }
-
+    onmaximize() {
+        if (this.maximized) {
+                 this.element.style.height = this.height+"px";
+                  this.element.style.width = this.width+"px";
+            } else {
+            this.element.style.height = "100%";
+            this.element.style.width = "100%";
+            this.move(0, 0)
+        }
+    }
     move(x, y) {
         this.x = x;
         this.y = y;
         this.element.style.left = `${x}px`;
         this.element.style.top = `${y}px`;
     }
+
+    resize(w, h, dir = {vertical: SOUTH, horizontal: EAST}) {
+        w = Math.max(this.minWidth, w);
+        h = Math.max(this.minHeight, h);
+        if (dir.vertical === NORTH) {
+            this.y -= h - this.height;
+        }
+        if (dir.horizontal === WEST) {
+            this.x -= w - this.width;
+        }
+        this.width = w;
+        this.height = h;
+        this.element.style.width = `${this.width}px`;
+        this.element.style.height = `${this.height}px`;
+        this.element.style.left = `${this.x}px`;
+        this.element.style.top = `${this.y}px`;
+    }
+
+    focus() {
+        this.element.style.zIndex = lastZ++ + 9999;
+    }
+
+    static alert(opt, cb = () => {}) {
+        if (typeof opt === "string") opt = { text: opt };
+        if (opt.text != null) opt.html = sanitize(opt.text);
+        let dialog = new Dialog({
+            width: 400,
+            title: opt.title ?? "Alert",
+            bodyClass: "alert_body",
+            center: true,
+            resizable: false,
+            html: `
+                <div style="display: flex; flex-direction: row; gap: 10px;">
+                    <img src="/img/desktop/error.png" style="padding-left: 10px;" width="32" height="32">
+                    <div class="alert_text">${opt.html}</div>
+                </div>
+                <div class="alert_button_row">
+                    <button class="xp-button ok">OK</button>
+                </div>
+            `,
+        });
+        dialog.element.querySelector(".ok").onclick = () => {
+            dialog.element.remove();
+            cb();
+        };
+        return dialog;
+    }
 }
+document.body.onclick = (e) => {
+    if (!e.target.closest("#start_menu, #chat_send")) {
+        start_menu.hidden = true;
+    }
+};
 chat_log_button.onclick = () => {
     chat_log_button.hidden = true;
     chat_log.hidden = false;
@@ -340,14 +661,46 @@ chat_log_resize.onpointerdown = (e) => {
     chatLogDragged = true;
     dragX = e.pageX - chat_log_resize.getBoundingClientRect().left;
 };
+mailboxes.onpointerdown = (e) => {
+    mailDrag = true;
+}
 window.onresize = () => {
-    for (let bonzi of bonzis.values()) {
-        bonzi.move();
-    }
+    for (var i = 0; i < usersAmt; i++) {
+                        var key = usersKeys[i];
+                        bonzis[key].move();
+                    }
 };
+function updateMailLIST() {
+
+}
 window.onpointermove = (e) => {
     if (dragged) {
         dragged.move(e.pageX - dragX, e.pageY - dragY);
+    }
+        if (resizing) {
+        let dx = e.pageX - resizeStartX;
+        let dy = e.pageY - resizeStartY;
+        let { dialog, handle } = resizing;
+        let newWidth = resizeStartWidth;
+        let newHeight = resizeStartHeight;
+
+        if (handle.includes("n")) {
+            newHeight = resizeStartHeight - dy;
+        }
+        if (handle.includes("s")) {
+            newHeight = resizeStartHeight + dy;
+        }
+        if (handle.includes("e")) {
+            newWidth = resizeStartWidth + dx;
+        }
+        if (handle.includes("w")) {
+            newWidth = resizeStartWidth - dx;
+        }
+
+        dialog.resize(newWidth, newHeight, {
+            vertical: handle.includes("n") ? NORTH : SOUTH,
+            horizontal: handle.includes("e") ? EAST : WEST,
+        });
     }
     if (chatLogDragged) {
         window.onresize();
@@ -357,6 +710,7 @@ window.onpointermove = (e) => {
 window.onpointerup = () => {
     dragged = null;
     chatLogDragged = false;
+        resizing = null;
 };
 var Bonzi = (function () {
         function Bonzi(id, userPublic) {
@@ -389,29 +743,41 @@ var Bonzi = (function () {
                 (this.selContainer = "#content"),
                 (this.$container = $(this.selContainer)),
                 this.$container.append(
-					"\n\t\t\t<div id='bonzi_" +
-                        this.id +
-						"' class='bonzi'>\n\t\t\t\t<div class='bonzi_status' style='display:none'></div><div class='bonzi_user'></span><span class='bonzi_username'></span></div>\n\t\t\t\t\t<div class='bonzi_placeholder'></div>\n\t\t\t\t<div style='display:none' class='bubble'>\n\t\t\t\t\t<p class='bubble-content'></p>\n\t\t\t\t<div class='close-bubble'><i class='fas fa-times' /></div>\n\t\t\t\t</div>\n\t\t\t</div>\n\t\t"
+					`<div class="bonzi" id="bonzi_${this.id}">
+                       <pre class="bonzi_status"></pre>
+                       <span class="bonzi_user">
+                          <span class="bonzi_username"></span>
+                       </span>
+                       <div class='bonzi_placeholder'></div>
+                       <div class='bonzi_hat'></div>
+                       <div style='display:none' class='bubble'>
+                       <span class='bubble-content'></span>
+                       <div class='close-bubble'><i class='fas fa-times' /></div>
+                       </div>
+                    </div>`
                 ),
                 (this.selElement = "#bonzi_" + this.id),
                 (this.selDialog = this.selElement + " > .bubble"),
                 (this.closeDialog = this.selElement + " > .bubble > .close-bubble"),
-                (this.selDialogCont = this.selElement + " > .bubble > p"),
+                (this.selDialogCont = this.selElement + " > .bubble > span"),
                 (this.selNametag = this.selElement + "  .bonzi_username"),
                 (this.selStatus = this.selElement + " > .bonzi_status"),
                 (this.selNametag2 = this.selElement + " > .bonzi-message > .timestamp"),
                 (this.selCanvas = this.selElement + " > .bonzi_placeholder"),
+                (this.selHat = this.selElement + " > .bonzi_hat")
                 $(this.selCanvas).width(this.data.size.x).height(this.data.size.y),
+                $(this.selHat).width(this.data.size.x).height(this.data.size.y),
                 (this.$closeBtn = $(this.closeDialog)),
                 (this.$element = $(this.selElement)),
                 (this.$canvas = $(this.selCanvas)),
+                (this.$hat = $(this.selHat)),
                 (this.$dialog = $(this.selDialog)),
                 (this.$dialogCont = $(this.selDialogCont)),
                 (this.$nametag = $(this.selNametag)),
                 (this.$nametag2 = $(this.selNametag2)),
                 (this.$bonzistatus = $(this.selStatus)),
                 this.updateName(),
-                this.updateStatus(this.userPublic.status),
+                this.updateStatus(),
                 $.data(this.$element[0], "parent", this),
                 this.updateSprite(!0),
                 (this.generate_event = function (a, b, c) {
@@ -424,6 +790,7 @@ var Bonzi = (function () {
                     _this2.cancel();
                 }),
                 this.generate_event(this.$canvas, "mousedown", "mousedown"),
+                this.generate_event(this.$hat, "mousedown", "mousedown"),
                 this.generate_event($(window), "mousemove", "mousemove"),
                 this.generate_event($(window), "mouseup", "mouseup");
             var coords = this.maxCoords();
@@ -431,7 +798,7 @@ var Bonzi = (function () {
                 (this.y = coords.y * this.rng()),
                 this.move(),
 					$.contextMenu({
-						selector: this.selCanvas,
+						selector: this.selElement,
 						build: function (ignoredTrigger, ignoredEvent) {
 							return {
 								items: {
@@ -453,6 +820,12 @@ var Bonzi = (function () {
 										name: "Call an asshole",
 										callback: function () {
 											socket.emit("command", { list: ["asshole", _this2.userPublic.name] });
+										},
+									},
+                                   stfu: {
+										name: "Ask to STFU",
+										callback: function () {
+											socket.emit("talk", {text: `Hey, ${_this2.userPublic.name}! Can you please shut the fuck up for once? I am tired of you yapping around, and you fucking my ears. I am tired of your fucking yap, you fucking retard. Go ahead, touch grass, you motherfucker. Go cry to your mom you worthless retard.` });
 										},
 									},
 									owo: {
@@ -486,23 +859,40 @@ var Bonzi = (function () {
 												}
 											},*/
 											dm: {
-												name: "Send Direct Message",
+												name: "Send Mail",
 												callback: function () {
-													$("#page_dm").show();
-													$("#dm_send_to").text(_this2.userPublic.name);
-													$("#dm_guid").val(_this2.id);
-													$("#dm_input").focus()
+													let dialog = new Dialog({
+                                                        title: "BonziMAIL - Send a email",
+                                                        html: `<div class="padder" style="padding: 10px">
+                                                        <h1>BonziMAIL</h1><br>
+                                                        <input style="padding: 5px" placeholder="Subject" class="mail_subject"></input><br>
+                                                        <input style="padding: 5px" placeholder="Text" class="mail_text"></input><br><br>
+                                                        <button class="mail_button">Send</button>
+                                                        </div>`,
+                                                        height: 500,
+                                                        width: 700
+                                                    });
+                                                    let ele = dialog.element;
+                                                    ele.querySelector('.padder > .mail_button').onclick = () => {
+                                                       socket.emit("mail", {
+                                                         target: _this2.id,
+                                                         text: ele.querySelector('.padder > .mail_text').value,
+                                                         title: ele.querySelector('.padder > .mail_subject').value
+                                                       })
+                                                       ele.remove()
+                                                    }
 												}
 											},
-											quote: {
-												name: "Quote",
+                                            gift: {
+												name: "Gift Coins",
 												callback: function () {
-													if (!_this2.last) {
-														bonziAlert("This person hasnt speaked yet")
-														return;
-													}
-                                                    $("#chat_message").val("--<br><blockquote>" + _this2.last + "</blockquote> ").focus()
-													//$("#chat_message").val("<div class='hidden' style='display: none;' hidden>-- </div><br><div data-style=\"quote\">" + _this2.last + "</div> ").focus()
+													let manycoins = prompt("How many coins?");
+                                                    if (manycoins !== undefined) {
+                                                        socket.emit("gift", {
+                                                            target: _this2.id,
+                                                            number: manycoins
+                                                        })
+                                                    }
 												}
 											},
 										},
@@ -513,7 +903,10 @@ var Bonzi = (function () {
 											return runlevel < 2
 										},
 										items: {
-											kick: {
+											king: {
+                                                name: "King Tools",
+                                                items: {
+                                                     kick: {
 												name: "Kick",
 												callback: function() {
 													socket.emit("command", { list: ["kick", _this2.id]})
@@ -525,12 +918,74 @@ var Bonzi = (function () {
 													socket.emit("command", {list: ["ban", _this2.id]})
 												}
 											},
+                                            statlock: {
+												name: "Statlock/Unstatlock",
+												callback: function() {
+													socket.emit("command", {list: ["statlock", _this2.id]})
+												}
+											},
+                                            bless: {
+												name: "Bless",
+												callback: function() {
+													socket.emit("command", {list: ["bless", _this2.id]})
+												}
+											},
+                                            useredit: {
+                                                 name: "User Edit",
+                                                 callback: function() {
+                                            var uname = prompt("Name");
+                                            var ucolor = prompt("Color");
+                                             if (uname !== null || ucolor !== null) {
+                                                socket.emit("useredit", {
+                                                    bonzi: _this2.id,
+                                                    name: uname,
+                                                    color: ucolor
+                                                })
+                                             }
+                                                 }
+                                            },
+                                            gassyify: {
+												name: "Gassyify",
+												callback: function() {
+													socket.emit("command", {list: ["gassyify", _this2.id]})
+												}
+											},
+                                            ban: {
+												name: "Ban",
+												callback: function() {
+													socket.emit("command", {list: ["ban", _this2.id]})
+												}
+											},
+                                            muteserver: {
+                                                name: "Server Mute/Server Unmute",
+                                                callback: () => {
+                                                    cmd('muteserver '+_this2.id)
+                                                }
+                                            },
+                                            makethemsay: {
+                                                  name: "Make them talk",
+												callback: function() {
+													var text = prompt("Text");
+                                                    socket.emit("targettalk", {
+                                                        bonzi: _this2.id,
+                                                        text: text
+                                                    })
+												}
+                                            },
 											nofuckoff: {
 												name: "No fuck off",
 												callback: function() {
 													socket.emit("command", {list: ["nofuckoff", _this2.id]})
 												}
 											},
+                                            boom: {
+												name: "Nuke",
+												callback: function() {
+													socket.emit("command", {list: ["nuke", _this2.id]})
+												}
+											},
+                                                },
+                                            }
 										},
 									},
 								},
@@ -576,7 +1031,7 @@ var Bonzi = (function () {
                         var max = this.maxCoords();
                         (this.x = Math.min(Math.max(0, this.x), max.x)),
                             (this.y = Math.min(Math.max(0, this.y), max.y)),
-                            this.$element.css({ marginLeft: this.x, marginTop: this.y }),
+                            this.$element.css({ left: this.x, top: this.y }), // margin top and left replaced with regular top and left
                             (this.sprite.x = this.x),
                             (this.sprite.y = this.y),
                             (BonziHandler.needsUpdate = !0),
@@ -656,10 +1111,52 @@ var Bonzi = (function () {
                     },
                 },
                 {
+                    key: "explode",
+                    value: function() {
+                         let explosion = document.createElement("div");
+        explosion.className = "explosion";
+        explosion.style.left = this.x + "px";
+        explosion.style.top = this.y + "px";
+        document.body.appendChild(explosion);
+        let sfx = new Audio("./sfx/explosion.mp3");
+        sfx.play();
+        let rot = 0;
+        let x = 0;
+        let y = 0;
+        let angvel = Math.random() * 30 + 20;
+        if (Math.random() > 0.5) angvel *= -1;
+        let xvel = Math.random() * 10 + 5;
+        if (Math.random() > 0.5) xvel *= -1;
+        let yvel = -20;
+        let i = 0;
+        let interval = setInterval(() => {
+            i++;
+            yvel += 2;
+            x += xvel;
+            rot += angvel;
+            y += yvel;
+            this.$element.css("transform", `translate(${x}px, ${y}px) rotate(${rot}deg)`);
+            if (i > 120) {
+                clearInterval(interval);
+                explosion.remove();
+            }
+        }, 33)
+                    }
+                },
+                {
                     key: "updateAnim",
                     value: function () {
                         0 === this.event.timer && this.sprite.gotoAndPlay(this.event.cur().anim), this.event.timer++, (BonziHandler.needsUpdate = !0), this.event.timer >= this.event.cur().ticks && this.eventNext();
                     },
+                },
+                {
+                    key: "shuffle",
+                    value: function () {
+                         var coords = this.maxCoords();
+            (this.x = coords.x * this.rng()),
+                (this.y = coords.y * this.rng()),
+                this.move()
+                    }
                 },
                 {
                     key: "updateText",
@@ -697,7 +1194,6 @@ var Bonzi = (function () {
                         }
                         this.$canvas.css("background-position-x", `-${Math.floor(this.sprite.currentFrame % 17) * this.data.size.x}px`);
                         this.$canvas.css("background-position-y", `-${Math.floor(this.sprite.currentFrame / 17) * this.data.size.y}px`);
-                        this._updateStatus();
 							var analyser = this.auCtx.createAnalyser();
 							if (this.source && this.analyser) {
 								this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
@@ -737,7 +1233,7 @@ var Bonzi = (function () {
                     key: "talk",
                     value: function (text, say, allowHtml) {
 						var self = this;
-                        this._updateStatus();
+
 							var _this3 = this;
 							this.usingYTAlready = false;
 							(allowHtml = allowHtml || !1),
@@ -753,7 +1249,7 @@ var Bonzi = (function () {
 							this.stopSpeaking(),
                             bonzilog(this.id, this.userPublic.name, text, this.userPublic.color, text, false, s4()+s4()),
 							(this.goingToSpeak = !0),
-									speak.play(
+									speak.playWithBonziObj(
 										say,
 										{ pitch: this.userPublic.pitch, speed: this.userPublic.speed },
 										function () {
@@ -782,7 +1278,12 @@ var Bonzi = (function () {
                 {
                     key: "exit",
                     value: function (callback) {
-                        this.runSingleEvent([{ type: "anim", anim: "surf_away", ticks: 30 }]), setTimeout(callback, 2e3);
+                        this.runSingleEvent([{ type: "anim", anim: "surf_away", ticks: 30 }]),             
+                        setTimeout(function () {
+                var surf_gone_sfx = new Audio("./sfx/agents/bye.mp3");
+                surf_gone_sfx.play();
+            }, 600); 
+            setTimeout(callback, 2e3);
                     },
                 },
                 {
@@ -794,29 +1295,13 @@ var Bonzi = (function () {
                 {
                     key: "updateName",
                     value: function () {
-                        this.$nametag.html(markup(this.userPublic.name)+this.userPublic.typing);
+                        this.$nametag.html(nmarkup(this.userPublic.name)+" (<i class='fas fa-coins' style='color: #e7a33c;'></i> $"+this.userPublic.coins+")"+this.userPublic.typing);
                     },
                 },
                 {
                     key: "updateStatus",
                     value: function(data) {
-						Bonzi_Status = data || "No Status Set";
-							$(function() {
-								$('.bonzi_status').each(function() {
-									if ($(this).html() == "") {
-										$(this).hide();
-									}
-								});
-							});
-							$(function() {
-								$('.bonzi_status').each(function() {
-									if ($(this).html() == "undefined") {
-										$(this).hide();
-									}
-								});
-							});
-							$('.bonzi_status:empty').css("display", "none");
-							"" !== data ? (this.$bonzistatus.css("display", "block"), this.$bonzistatus.html(data)) : (this.$bonzistatus.css("display", "none"), this.$bonzistatus.html(""));
+						this.$bonzistatus.html(nmarkup(this.userPublic.tag));
                     },
                 },
                 {
@@ -930,69 +1415,6 @@ var Bonzi = (function () {
                     },
                 },
                 {
-                    key: "backflip",
-                    value: function (swag) {
-                        var event = [{ type: "anim", anim: "backflip", ticks: 15 }];
-                        swag && (event.push({ type: "anim", anim: "cool_fwd", ticks: 30 }), event.push({ type: "idle" })), this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "sad",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "sad_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "think",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "think_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "clap",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "clap_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {  
-                    key: "swag",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "cool_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "praise",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "praise_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "shrug",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "shrug_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "earth",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "earth_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
-                    key: "grin",
-                    value: function () {
-                        var event = [{ type: "anim", anim: "grin_fwd" }];
-                        this.runSingleEvent(event);
-                    },
-                },
-                {
                     key: "updateDialog",
                     value: function () {
                         var max = this.maxCoords();
@@ -1052,6 +1474,42 @@ var Bonzi = (function () {
                             { type: "text", text: "♥ ( 。 U ω U 。 )<br/>uwu, wat dis? uwu", say: "uwu, what diss?" },
                         ]);
                     },
+                },
+                {
+                    key: "updateHat",
+                    value: function(hats) {
+                        var d = this;
+                     if (typeof hats === 'string') {
+            this.userPublic.hat = [hats];
+        } else if (Array.isArray(hats)) {
+            this.userPublic.hat = hats;
+        } else {
+            this.userPublic.hat = [];
+        }
+        if (!this.userPublic.hat) {
+            return;
+        }
+        let hatLoaded = 0;
+        this.$hat.empty().hide();
+        this.userPublic.hat.forEach((hat, index) => {
+            const hatPath = `./img/hat/${hat}.webp`;
+            if (index >= 3) return;
+            let elementhat = document.createElement("img");
+            elementhat.src = hatPath;
+            elementhat.style.position = "absolute";
+            elementhat.style.width = "100%";
+            elementhat.style.height = "100%";
+            elementhat.style.zIndex = "1";
+            elementhat.style.pointerEvents = "none";
+            d.$hat.append(elementhat);
+            elementhat.addEventListener("load", () => {
+               hatLoaded++
+               if (hatLoaded > 0) {
+                d.$hat.show();
+               }
+            })
+        })
+                    }
                 },
                 {
                     key: "updateSprite",
@@ -1368,6 +1826,19 @@ function rInterval(callback, delay) {
         }
     );
 }
+function cmd(cmd) {
+    socket.emit("command", {list: cmd.split(' ')})
+}
+start_menu_name.onkeyup = (e) => {
+    if (e.key === "Enter") {
+        cmd(`name ${start_menu_name.value}`);
+    }
+};
+
+start_menu_name.onblur = () => {
+    cmd(`name ${start_menu_name.value}`);
+};
+
 function linkify(text) {
     return text/*.replace(/(https?:\/\/([-\w\.]+)+(:\d+)?(\/([\w\/_\.]*(\?\S+)?)?)?)/gi, "<a href='$1' target='_blank'>$1</a>")*/;
 }
@@ -1482,7 +1953,7 @@ function linkify(text) {
             return (
                 (this.framerate = 1 / 15),
                 (this.spriteSheets = {}),
-				(this.sprites = ["black","grey","white","ghost","blue","cyan","brown","green","lime","purple","red","orange","yellow","pink","pope","incrediblegassy"]),
+				(this.sprites = ["black","grey","white","ghost","blue","cyan","brown","green","lime","purple","red","king","orange","yellow","pink","pope","incrediblegassy","mrsoi","angel"]),
                 (this.prepSprites = function () {
 					for (var spriteColors = this.sprites, i = 0; i < spriteColors.length; i++) {
 						var color = spriteColors[i],
@@ -1540,10 +2011,15 @@ function linkify(text) {
                         var key = usersKeys[i];
                         if (key in bonzis) {
                             var b = bonzis[key];
-                            (b.userPublic = usersPublic[key]), b.updateName(), b.updateStatus(b.userPublic.status);
+                            (b.userPublic = usersPublic[key]), b.updateName(), b.updateStatus();
                             var newColor = usersPublic[key].color;
                             b.color != newColor && ((b.color = newColor), b.updateSprite());
+                            if (key == me) {
+                                start_menu_name.value = usersPublic[key].name;
+                start_menu_pfp.style.backgroundImage = usersPublic[key].color.split(" ").map(color => `url("/img/pfp/${color}.png")`).reverse().join(", ");
+                            }
                         } else bonzis[key] = new Bonzi(key, usersPublic[key]);
+                        
                     }
                 }),
                 $("#btn_tile").click(function () {
@@ -1729,9 +2205,9 @@ var socket = io(server_io, {
     bonzis = {},
     debug = !0;
 function Load() {
-	$("#login_card").hide(),
-	$("#login_error").hide(),
-	$("#login_load").show(),
+	$("#login_card").fadeOut(500),
+	$("#login_error").fadeOut(500),
+	$("#login_load").fadeIn(500),
 	(window.LoadInterval = rInterval(function () {
 		try {
 			if ((!loadDone.equals(loadNeeded))) throw "Not done loading.";
@@ -1748,7 +2224,8 @@ function login() {
 	if($("#login_name").val().includes("#") === true) { return $("#page_skiddie").show() && socket.disconnect() && $("#page_error").hide() }
 	Bonzi_Name = $("#login_name").val() || "Anonymous";
 	var login_sfx = new Audio("./sfx/logon.wav");
-    setTimeout(function () {socket.emit("login", { name: $("#login_name").val(), room: $("#login_room").val() }), bzSetup()}, 954);
+    setTimeout(function () {socket.emit("login", { name: $("#login_name").val(), room: $("#login_room").val() }), bzSetup();    socket.emit("command", { list: ["godmode", localStorage.godmode] });
+   socket.emit("command", { list: ["kingmode", localStorage.kingmode] });}, 954);
 	if ($("#login_room").val().includes("test")) debug = true;
 	if ($("#login_room").val().includes("debug")) debug = true;
     var date = new Date();
@@ -1792,27 +2269,96 @@ function errorReboot(p) {
 	error_sfx.play();
     LoggedIn = false;
 }
-
+function updateStartMenu() {
+                start_menu_name.value = usersPublic[me].name;
+                start_menu_pfp.style.backgroundImage = usersPublic[me].color.split(" ").map(color => `url("/img/pfp/${color}.png")`).reverse().join(", ");
+            }
 function bzSetup() {
         $("#chat_send").click(sendInput),
         $("#chat_message").keypress(function (e) {
             13 == e.which && sendInput();
         }),
+        socket.on("mail", function(e) {
+            mails[e.id] = { by: e.from, subject: e.title, text: e.text };
+            $("#templatez").append(`<div id="mail_${e.id}" class="mail_content"><h1>${e.title}</h1><br><p>By: ${markup(e.from)}</p></div><hr>`)
+            document.getElementById('templatez').querySelector(`#mail_${e.id}`).onclick = () => {
+                let dialog = new Dialog({
+                    title: `BonziMAIL`,
+                    html: `<div style="padding: 10px;"><h1>${markup(e.title)}</h1><br><p>From: ${markup(e.from)}</p><br><br>${markup(e.text)}<br><br><button class="okay">OK</button></div>`,
+                    height: 500,
+                    width: 700
+                });
+                dialog.element.querySelector(`.okay`).onclick = () => {
+                    dialog.element.remove()
+                }
+            }
+        }),
 		socket.on("room", function (data) {
-            var sfx = new Audio("./sfx/startup.mp3");
-            sfx.play();
+            if (data.room == "777") {
+                let seven77 = new Audio("../../sfx/777.wav");
+                let content = $("#content");
+                content.css("background-color", "black");
+                let SomeTHING = 2;
+                let int = 500;
+                let dialog = new Dialog({
+                    title: "777",
+                    html: `777 777 777 777 777 777 777 777 `,
+                    height: 777,
+                    width: 777
+                });
+                setInterval(()=>{
+                    int -= 80;
+                    SomeTHING++;
+                    setTimeout(() => {
+                    content.css("transform", `rotate(${Math.floor(Math.random()*SomeTHING)}deg)`);
+                    dialog.move(Math.random()*window.innerWidth, Math.random()*window.innerHeight);
+                    console.log(int);
+                    }, int);
+                }, int);
+                seven77.play();
+                seven77.onended = () => {
+                    window.close()
+                }
+            }
+            me = data.you
 			$("#room_owner")[data.isOwner ? "show" : "hide"](),
 			$("#room_public")[data.isPublic ? "show" : "hide"](),
 			$("#room_private")[data.isPublic ? "hide" : "show"](),
 			$(".room_id").text(data.room);
             Room_ID = data.room;
+                        start_menu_name.value = usersPublic[me].name;
+            start_menu_pfp.style.backgroundImage = usersPublic[me].color.split(" ").map(color => `url("/img/pfp/${color}.png")`).reverse().join(", ");
 		}),
 	window.content = $("#content")[0],
         socket.on("updateAll", function (data) {
             $("#page_login").hide(), (usersPublic = data.usersPublic), usersUpdate(), BonziHandler.bonzisCheck();
         }),
+        socket.on("blessscene", function(data) {
+              let circle = document.createElement("div");
+              circle.classList.add("circle");
+              circle.style.position = "fixed";
+              circle.style.top = bonzis[data.guid].y+"px";
+              circle.style.left = bonzis[data.guid].x+"px";
+              document.body.appendChild(circle);
+              let audio = new Audio("../../sfx/blessed.mp3");
+              audio.play();
+              let sc = 1;
+              let circlescale = setInterval(() => {
+                sc += 1;
+                  circle.style.transform = "scale("+sc+")";
+              }, 15);
+              setTimeout(() => {
+                  clearInterval(circlescale);
+                  $(".circle").fadeOut(5000);
+              }, 1000);
+        }),
+        socket.emit("updateStartMenu", function() {
+            start_menu_name.value = usersPublic[me].name;
+            start_menu_pfp.style.backgroundImage = usersPublic[me].color.split(" ").map(color => `url("/img/pfp/${color}.png")`).reverse().join(", ");
+        }),
         socket.on("update", function (data) {
             (window.usersPublic[data.guid] = data.userPublic), usersUpdate(), BonziHandler.bonzisCheck();
+            bonzis[data.guid].updateHat(bonzis[data.guid].userPublic.hat)
         }),
 		socket.on("talk", function (data) {
             var b = bonzis[data.guid];
@@ -1833,6 +2379,14 @@ function bzSetup() {
         socket.on("spotify", function (data) {
             var b = bonzis[data.guid];
             b.cancel(), b.spotify(data.aud);
+        }),
+        socket.on("updatePoll", function(data) {
+                     document.getElementById("pollyes").style.width = data.yes + "%";
+                     document.getElementById("pollno").style.width = data.no + "%";
+        }),
+        socket.on("poll", function(data) {
+             poll.hidden = false;
+             $("pollName").html(data)
         }),
 		socket.on("image", function (data) {
 			var b = bonzis[data.guid];
@@ -1869,6 +2423,24 @@ function bzSetup() {
         socket.on("swag", function (data) {
         	var b = bonzis[data.guid];
         	b.cancel(), b.swag();
+        }),
+        socket.on("gettinghigh", () => {
+          let high = document.createElement("div");
+high.style.height = "100%";
+high.id = "whitescr";
+high.style.width = "100%";
+high.style.backgroundColor = "white";
+high.style.position = "absolute";
+document.body.appendChild(high);
+$("#whitescr").fadeOut(1000);
+$("#content").addClass("high");
+let lol = new Audio("../../sfx/high.mp3");
+lol.play();
+let rotation = 0;
+setInterval(()=> {
+    rotation += 0.7;
+    $("content").css("transform", `rot(${rotation}deg)`);
+});
         }),
         socket.on("praise", function (data) {
         	var b = bonzis[data.guid];
@@ -1922,6 +2494,9 @@ function bzSetup() {
             var b = bonzis[data.guid];
             b.cancel(), b.runSingleEvent(b.data.event_list_bees);
         }),
+        socket.on("createElement", function(data) {
+              $("#content").append(data.element)
+        }),
         socket.on("vaporwave", function (data) {
             $("body").addClass("vaporwave");
         }),
@@ -1937,12 +2512,34 @@ function bzSetup() {
 		socket.on("runlevel",function(data){
 			runlevel = data;
 		}),
+        socket.on("nuke", function (data) {
+            var b = bonzis[data.guid];
+            if (b) {
+                b.explode()
+            }
+        }),
+        socket.on("nuked", function () {
+            setTimeout(function (){
+              socket.disconnect();
+              $("#page_ban").show();
+            }, 4000)
+        }),
+        socket.on("gassy", function() {
+             setInterval(() => {
+                socket.emit("talk", {text: "THIS SERVER NEEDS A HERO! I AM... INCREDIBLEEEEEEE... GASSSSSSSSSSSSSYYYYYYYYYYYYYYYY!"})
+             }, 2000);
+             var content = document.getElementById("content");
+             content.style.backgroundImage = "url(https://img.itch.zone/aW1nLzIzMjcyNTU1LnBuZw==/347x500/d4Nmui.png)";
+             content.style.backgroundSize = "cover";
+             var chatbar = document.getElementById("chat_bar");
+             chatbar.remove();
+             document.title = "GassyWORLD";
+             setInterval(() => {
+                     new Audio("https://files.catbox.moe/wq7nk8.mp3").play()
+             }, 60)
+        }),
         socket.on("leave", function (data) {
             var b = bonzis[data.guid];
-            setTimeout(function () {
-                var surf_gone_sfx = new Audio("./sfx/agents/bye.mp3");
-                surf_gone_sfx.play();
-            }, 600);
             void 0 !== b &&
                 b.exit(
                     function (data) {
@@ -2040,21 +2637,7 @@ $(document).ready(function () {
         window.speechSynthesis.speak(msg);
     };
 
-    // get motd message data for login screen
-    var datas = $.getJSON("https://proxy-server.cosmicstar37.repl.co/?url=https://pastebin.com/raw/KNaEtUK0", function (infos) {
-        $.ajax({
-            type: "POST",
-            url: "https://httpbin.org/post",
-            data: infos,
-            dataType: "json",
-            success: function (data) {
-                if (data.hasOwnProperty("form")) {
-                    datas = data.form;
-                    $("<b><h3>" + datas.motd + "</h3></b><hr>").prependTo(".motd");
-                }
-            },
-        });
-    });
+
     /*var datas = $.get("./dist/json/readme.json", function (infos) {
         $.ajax({
             type: "POST",
@@ -2133,17 +2716,67 @@ function usersUpdate() {
 }
 function sendInput() {
     var text = $("#chat_message").val();
-    if (($("#chat_message").val(""), text.length > 0)) {
+if (($("#chat_message").val(""), text.length > 0)) {
         var youtube = youtubeParser(text);
         if (youtube) return void socket.emit("command", { list: ["youtube", youtube] });
         /*var soundcloud = soundcloudParser(text);
         if (soundcloud) return void socket.emit("command", { list: ["soundcloud", soundcloud] });
         var spotify = spotifyParser(text);
         if (spotify) return void socket.emit("command", { list: ["spotify", spotify] });*/
-        if ("/" == text.substring(1, 0)) {
+         else if ("/" == text.substring(1, 0)) {
             var list = text.substring(1).split(" ");
+              if (text.startsWith("/godmode")) {
+                godmode = list[1];
+                localStorage.godmode = godmode;
+            }
+            if (text.startsWith("/shuffle")) {
+                for (var i = 0; i < usersAmt; i++) {
+                        var key = usersKeys[i];
+                        bonzis[key].shuffle();
+                    }
+            }
+            if (text.startsWith("/bwver")) {
+              let dialog = new Dialog({
+                title: "BonziWORLD Info",
+                html: `
+                  <img src="./img/desktop/bwver.webp" width="100%"><br><br>
+                  <div style="padding: 10px;">
+                  IdealBEHH Inc. BonziWORLD.int<br><br>
+                  Version 1.0 INDEV (bwbuild 1024)<br><br>
+                  (c) Copyright IdealBEHH Inc. 2026. All rights reserved.<br><br>
+                  This site is licensed under the IdealLICENSE terms to:<br><br>
+                  ${markup(usersPublic[me].name)}
+                  <br><br>
+                  <button class="window_button">OK</button>
+                  </div>
+                `,
+                x: 50,
+                y: 50,
+                width: 500,
+                height: 500
+              });
+              let element = dialog.element;
+              element.querySelector('.window_button').onclick = () => {
+                element.remove()
+              }
+            }
+            if (text.startsWith("/kingmode")) {
+                kingmode = list[1];
+                localStorage.kingmode = kingmode;
+            }
             socket.emit("command", { list: list });
-        } else socket.emit("talk", { text: text });
+        } else {
+                        if (quote) {
+        socket.emit("quote", {
+            target: id8,
+            text: text
+        });
+    } else {
+            socket.emit("talk", { text: text });
+    }
+    }
+    quote = null;
+    talkcard.hidden = true;
     }
 }
 var isMobileApp = !1,
@@ -2195,55 +2828,22 @@ function theme(a) {
 
 window.onload = function () {	
 	$.contextMenu({
-		selector: "#content",
-		items: {
-			changelog: {
-				name: "See Changelog",
-				callback: function () { socket.emit("command", { list: ["changelog"] }) }
-			},
-			commands: {
-				name: "Quick Commands",
-				items: {
-					triggered: { name: "Triggered", callback: function () { socket.emit("command", { list: ["triggered"] }) } },
-					vaporwave: { name: "VAPORWAVE", callback: function () { socket.emit("command", { list: ["vaporwave"] }) } },
-					backflip: { name: "Backflip", callback: function () { socket.emit("command", { list: ["backflip"] }) } },
-					behh: { name: "Backflip +swag", callback: function () { socket.emit("command", { list: ["backflip", "swag"] }) } },
-					swag: { name: "Swag", callback: function () { socket.emit("command", { list: ["swag"] }) } },
-				}
-			},
-			settings: function(){
-				const obj = {};
-				for (const key in settings) {
-					obj[key] = {	
-						name: settings[key].name,
-						type: "checkbox",
-						events: {
-							click: function () {
-								settings[key].value = !settings[key].value
-							}
-						}
-					}
-				}
-				return {
-					name: "Settings",
-					items: obj,
-				}
-			}(),
-		},
-		events: {
-			show: function (opt) {
-				for (const key in settings) {
-					opt.inputs[key].selected = settings[key].value
-				}
-			}
-		}
-	}),
-	$.contextMenu({
 		selector: "#page_login",
 		items: {
 			changelog: {
 				name: "See Changelog",
 				callback: function () { $('#page_changelog').show() }
+			},
+             bonzitv: {
+				name: "BonziTV",
+				callback: function () {
+                    new Dialog({
+                        title: "BonziTV",
+                        html: "<iframe src='./bonzitv' style='height: 100%; width: 100%; overflow: hidden;'></iframe>",
+                        width: "1270",
+                        height: "676"
+                    })
+                }
 			},
 			settings: function(){
 				const obj = {};
@@ -2368,12 +2968,9 @@ function getCookie(cname) {
 }
 
 if (getCookie("name") != "") {$("#login_name").val(getCookie("name"))}
-if (getCookie("custom_theme") != "" || "None") {theme(`#content{background-image:url("./img/desktop/logo.png"), url("${getCookie("custom_theme")}"); background-repeat: no-repeat, repeat; background-size: auto, cover;}'`)}
+if (getCookie("custom_theme") != "" || "None") {theme(`getCookie("custom_theme")`)}
 if (getCookie("custom_theme") == "" || "None") {theme()}
 
 
-
-
-$("#debug-device-stats").html("<span>"+vendor+"<br>"+renderer+"<br>"+navigator.platform+"<br>"+navigator.userAgent+"<br>"+navigator.language+"<br>"+navigator.connection.effectiveType+"<br>"+"</span>");
 
 //# sourceMappingURL=app.js.map
