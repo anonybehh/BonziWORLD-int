@@ -67,7 +67,7 @@
 				"min": 125,
 				"default": "random"
 			},
-			"defaultName": "Anonymous",
+			"defaultName": "root",
 			"defaltStatus": null
 		},
         "private": {
@@ -136,7 +136,7 @@
 				"min": 50,
 				"default": "random"
 			},
-			"defaultName": "Anonymous",
+			"defaultName": "root",
 			"defaltStatus": null
 		}
 	},

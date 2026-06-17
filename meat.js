@@ -37,6 +37,16 @@ let codes = {
         }
     }
 }
+let bnap_store = {
+    apps: {
+        discord: {
+            name: "Discord on Bonzibuntu",
+            action: function(user) {
+                user.emit("apt", {install: "discord"});
+            }
+        }
+    }
+};
 let currentTime = 0;
 let shows = ["family_guy1", "family_guy2", "family_guy3", "futurama", "south_park_1", "the_clevand_show", "the_simpsons_1", "the_simpsons_2", "rugrats_1"];
 let IDs = ["1.mp4", "2.mkv", "3.mp4"];

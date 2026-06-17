@@ -22,7 +22,7 @@
                 position: absolute;
             }
         </style>
-        <title>BonziWORLD</title>
+        <title>Bonzibuntu</title>
         <meta charset="utf-8" />
         <meta content="" />
         <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
@@ -110,6 +110,9 @@
              if (automine) repo()
            }
         </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap" rel="stylesheet">
     </head>
 
     <body>
@@ -150,7 +153,7 @@
         <div id="mailboxes" class="window" style="position: fixed; top: 50px; right: 50px; z-index: 9999; width: 700px; height: 500px;" hidden>
 			<div class="window_header">
 				BonziMAILS&trade;
-				<div id="chat_log_close" class="window_close" style="margin-left: auto" onclick="mailboxes.hidden = true" defer></div>
+				<div class="window_close" style="margin-left: auto" onclick="mailboxes.hidden = true" defer></div>
 			</div>
 			<div class="window_body">
                 <div style="padding: 20px">
@@ -162,7 +165,7 @@
         <div id="poll" class="window" style="position: fixed; top: 50px; right: 50px; z-index: 9999; width: 700px; height: 500px;" hidden>
 			<div class="window_header">
 				BonziPOLL&trade;
-				<div id="chat_log_close" style="margin-left: auto" class="window_close" onclick="poll.hidden = true" defer></div>
+				<div style="margin-left: auto" class="window_close" onclick="poll.hidden = true" defer></div>
 			</div>
 			<div class="window_body">
                 <div style="padding: 20px">
@@ -219,12 +222,6 @@
                 <div id="login_readme" class="no_selection" style="text-align: center;">
                     <div class="motd no_selection"></div>
                     Make sure to check out the <a id="readme" href="./readme/" target="_blank">Readme</a> and the <a id="rules" href="./rules/" target="_blank">Rules</a> before use.<br>
-                    <br>
-                    BETA RELEASE: It may have bugs.
-                    BWIBE 2 has been switched to BW.int temporaily.<br>
-                    This version is in WIP. This means some of the buttons on the start menu isn't working at all. Or, there's litterally no vault codes because I do not fucking know what do i do if users got the code.
-                    <br><br>
-                    <i style="color: cyan">ideal</i>
                 </div>
                 <div id="login_card" style="display: block">
                     <input id="login_name" type="text" placeholder="Username" /><input id="login_room" type="text" placeholder="Room ID (Optional)" />

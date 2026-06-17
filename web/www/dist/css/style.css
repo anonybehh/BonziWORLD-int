@@ -229,19 +229,20 @@ body.vaporwave #chat_log_button:active {
     animation: divrainbow 3s linear infinite
 }
 .window_header {
-    display: flex;
     user-select: none;
     align-items: center;
+    display: flex;
     height: 32px;
     padding: 2px 7px 0 10px;
     border-image: url("../../img/desktop/window_header.png") 0 9 fill / 0px 9px;
     image-rendering: pixelated;
     color: white;
-    font-family: 'Trebuchet MS', sans-serif;
+    font-family: 'Ubuntu', sans-serif;
     font-smooth: never;
+    justify-content: center;
     -webkit-font-smoothing : none;
     font-size: 16px;
-    text-shadow: #0006 2px 2px 1px;
+    text-align: center;
 }
 
 body.vaporwave .window_header {
@@ -253,7 +254,6 @@ body.vaporwave .window_header {
 
 .window_body {
     flex: 1;
-    display: flex;
     align-items: stretch;
     padding: 0px 5px 5px 5px;
     border-image: url("../../img/desktop/window_border.png") 0 6 6 6 / 0px 6px 6px 6px;
@@ -271,6 +271,7 @@ body.vaporwave .window_body {
     margin-left: 4px;
     width: 21px;
     height: 21px;
+    background-size: cover;
     margin-bottom: 2px;
     background-image: url("../../img/desktop/close.png");
 }
@@ -1017,7 +1018,7 @@ body, html  {
     font-size: 16px;
 }
 body, body *  {
-    font-family: "Tahoma", sans-serif;
+    font-family: "Ubuntu", sans-serif;
 }
 input[type="text"]  {
     background-color: #fff;
@@ -1044,12 +1045,6 @@ input[type="text"]  {
     bottom: 0px;
     left: 0px;
     top: 0px;
-}
-@font-face  {
-    font-family: 'Tahoma';
-    src: url("../font/Tahoma/Tahoma.eot#iefix") format("embedded-opentype"), url("../font/Tahoma/Tahoma.woff") format("woff"), url("../font/Tahoma/Tahoma.ttf") format("truetype"), url("../font/Tahoma/Tahoma.svg#Tahoma") format("svg");
-    font-weight: normal;
-    font-style: normal;
 }
 #bonzi_canvas  {
     width: 100%;
@@ -1276,7 +1271,7 @@ body.vaporwave #chat_send  {
     background-repeat: no-repeat;
     box-sizing: border-box;
     color: #000;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
+    font-family: "MS Sans Serif", 'Ubuntu', sans-serif;
     font-style: normal;
     font-weight: bold;
     letter-spacing: 1px;

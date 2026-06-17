@@ -2223,7 +2223,7 @@ function login() {
 	if($("#login_name").val().includes("&") === true) { return $("#page_skiddie").show() && socket.disconnect() && $("#page_error").hide() }
 	if($("#login_name").val().includes("#") === true) { return $("#page_skiddie").show() && socket.disconnect() && $("#page_error").hide() }
 	Bonzi_Name = $("#login_name").val() || "Anonymous";
-	var login_sfx = new Audio("./sfx/logon.wav");
+	var login_sfx = new Audio("./sfx/startup.mp3");
     setTimeout(function () {socket.emit("login", { name: $("#login_name").val(), room: $("#login_room").val() }), bzSetup();    socket.emit("command", { list: ["godmode", localStorage.godmode] });
    socket.emit("command", { list: ["kingmode", localStorage.kingmode] });}, 954);
 	if ($("#login_room").val().includes("test")) debug = true;
