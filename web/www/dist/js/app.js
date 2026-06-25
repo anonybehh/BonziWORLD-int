@@ -508,7 +508,7 @@ class Dialog {
         <div class="window_header">
         ${sanitize(opt.title)}
         ${ opt.maximize !== false ? `<div class="window_maximize"></div>` : "" /* Erik, why didn't you add this into bonzi.gay? */} 
-        <div class="window_close"${ opt.maximize !== false ? `` : `style="margin-left: auto"`}></div>
+        <div class="window_close"></div>
         </div>
         <div class="window_body">
         <div class="window_content${ opt.bodyClass ? ` ${opt.bodyClass}` : ""}">

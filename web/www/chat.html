@@ -70,7 +70,6 @@
         </script>
         <script async="" src="https://kit.fontawesome.com/cd67c9fc5d.js"></script>
         <script src="https://twemoji.maxcdn.com/v/latest/twemoji.min.js" crossorigin="anonymous"></script>
-        <link href="https://win98icons.alexmeub.com/win-icons.min.css" rel="stylesheet" />
 		<script id="speakjs_script_1" type="text/javascript" src="./dist/js/lib/tts/speakjs/speakClient.js"></script>
         <style id="theme"></style>
         
@@ -138,12 +137,14 @@
                     You are the owner of this room.
                 </span>
             </div>
-        		<div id="chat_log_button"></div>
+        	<div id="gnome-sidebar">
+                <div id="chat_log_button"></div>
+            </div>
 		
 		<div id="chat_log" class="window" style="top: 0px;" hidden>
 			<div class="window_header">
 				BonziLOG&trade;
-				<div id="chat_log_close" class="window_close" style="margin-left: auto"></div>
+				<div id="chat_log_close" class="window_close"  ></div>
 			</div>
 			<div class="window_body">
 				<div id="chat_log_content"></div>
@@ -153,7 +154,7 @@
         <div id="mailboxes" class="window" style="position: fixed; top: 50px; right: 50px; z-index: 9999; width: 700px; height: 500px;" hidden>
 			<div class="window_header">
 				BonziMAILS&trade;
-				<div class="window_close" style="margin-left: auto" onclick="mailboxes.hidden = true" defer></div>
+				<div class="window_close" onclick="mailboxes.hidden = true" defer></div>
 			</div>
 			<div class="window_body">
                 <div style="padding: 20px">
@@ -165,7 +166,7 @@
         <div id="poll" class="window" style="position: fixed; top: 50px; right: 50px; z-index: 9999; width: 700px; height: 500px;" hidden>
 			<div class="window_header">
 				BonziPOLL&trade;
-				<div style="margin-left: auto" class="window_close" onclick="poll.hidden = true" defer></div>
+				<div   class="window_close" onclick="poll.hidden = true" defer></div>
 			</div>
 			<div class="window_body">
                 <div style="padding: 20px">
@@ -218,23 +219,16 @@
                 </tbody>
             </table>
             <div class="page" id="page_login">
-                <div class="app_showcase" id="login_apps"></div>
-                <div id="login_readme" class="no_selection" style="text-align: center;">
-                    <div class="motd no_selection"></div>
-                    Make sure to check out the <a id="readme" href="./readme/" target="_blank">Readme</a> and the <a id="rules" href="./rules/" target="_blank">Rules</a> before use.<br>
+                <div id="logo">
+                    <img src="./img/logo.png" height="45">
                 </div>
+                <div class="app_showcase" id="login_apps"></div>
                 <div id="login_card" style="display: block">
                     <input id="login_name" type="text" placeholder="Username" /><input id="login_room" type="text" placeholder="Room ID (Optional)" />
-                    <div id="login_go" class="no_selection"><i class="fas fa-arrow-right" aria-hidden="true"></i></div>
+                    <div id="login_go" class="no_selection"></div>
                     <div id="login_error" style="display: none;"></div>
                 </div>
                 <div id="login_load" class="loading no_selection" style="display: none;"><i>loading...</i> <img id="loading_cursor" class="no_selection" src="./img/icons/cursors/hourglass3.gif" draggable="false"></div>
-                <div id="login_social" class="no_selection">
-                    <a href="" alt="Discord" title="Discord" target="_blank" class="icons" style="margin-right: 10px;"><i class="fab fa-discord fa-2x"></i></a>
-                    <a href="" alt="Steam" title="Steam" target="_blank" class="icons" style="margin-right: 10px;"><i class="fab fa-steam fa-2x"></i></a>
-                    <a href="" alt="Youtube" title="Youtube" target="_blank" class="icons" style="margin-right: 10px;"><i class="fab fa-youtube fa-2x" aria-hidden="true"></i></a>
-                    <a href="https://github.com/CosmicStar98" alt="Cosmic on Github" title="Cosmic on Github" target="_blank" class="icons" style="margin-right: 10px;"><i class="fab fa-github fa-2x" aria-hidden="true"></i></a>
-                </div>
                 <div id="login_version" class="no_selection"></div>
             </div>
             <div class="page no_selection" id="page_error" style="display: none;">

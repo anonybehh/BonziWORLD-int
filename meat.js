@@ -1034,15 +1034,6 @@ class User {
         }
             */
        this.socket.on('login', this.login.bind(this));
- 
-       this.socket.emit("playVideo", {vid: currentshit});
-       console.log(currentshit)
-       this.socket.emit("setCurrentTime", {vid: currentTime });
-        shows.forEach(a => {
-            if (currentshit == a) {
-                 this.socket.emit("itISashow")
-            }
-        });
        this.socket.on("createAccount", (data) => {
          if (typeof data != "object") return;
 
