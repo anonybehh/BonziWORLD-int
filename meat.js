@@ -428,8 +428,8 @@ let userCommands = {
     wtf: function () {
         if (this.public.isMuted) return;
         var wtf = [
-             `IDEALGAY IS GROUNDED`,
-`I WANT TO KILL BONZIBUDDY!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!`
+             "ASSHAIR AND IDEALGAY IS STUPID! MR SOI AND ALTECATA BETTER!",
+             "hi i am altecata "
         ];
         var num = Math.floor(Math.random() * wtf.length);
         this.room.emit("talk", {

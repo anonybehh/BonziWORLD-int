@@ -192,7 +192,7 @@ body.vaporwave #chat_log_button:active {
     align-items: center;
     display: flex;
     height: 32px;
-    padding: 10px 10px 0 10px;
+    padding: 10px 10px 10px 10px;
     border-image: url("../../img/desktop/window_header.png") 0 9 fill / 0px 9px;
     image-rendering: pixelated;
     color: white;
@@ -202,6 +202,7 @@ body.vaporwave #chat_log_button:active {
     -webkit-font-smoothing : none;
     font-size: 16px;
     text-align: center;
+    font-weight: bold;
 }
 
 body.vaporwave .window_header {
@@ -214,11 +215,12 @@ body.vaporwave .window_header {
 .window_body {
     flex: 1;
     align-items: stretch;
-    padding: 0px 5px 5px 5px;
+    padding: 0px;
     border-image: url("../../img/desktop/window_border.png") 0 6 6 6 / 0px 6px 6px 6px;
     image-rendering: pixelated;
-    background: #ffe;
+    background: rgb(46, 46, 46);
     overflow: hidden;
+    color: white;
 }
 
 body.vaporwave .window_body {
@@ -236,10 +238,12 @@ body.vaporwave .window_body {
     background-image: url("../../img/desktop/close.png");
 }
 .window_maximize {
-    right:9px;position:fixed;
+    right:45px;
+    position:fixed;
     width: 21px;
     height: 21px;
     margin-bottom: 2px;
+    background-size: cover;
     background-image: url("../../img/desktop/maximize.png");
 }
 
@@ -2443,14 +2447,14 @@ button  {
     -webkit-font-smoothing: antialiased;
     font-size: 14px;
     box-sizing: border-box;
-    border: 1px solid #5c0075;
-    background: linear-gradient(180deg, #fff, #ecebe5 86%, #d8d0c4);
+    border: 1px solid #9900ff;
+    background: #303030;
     box-shadow: none;
     border-radius: 3px;
 }
 button:not(:disabled).active, button:not(:disabled):active  {
     box-shadow: none;
-    background: linear-gradient(180deg, #cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1);
+   
 }
 button:not(:disabled):hover  {
     box-shadow: inset -1px 1px #f5d1ff, inset 1px 2px #de86fd, inset -2px 2px #bd60fb, inset 2px -2px #9e19e6;
